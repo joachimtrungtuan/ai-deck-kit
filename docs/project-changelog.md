@@ -1,6 +1,6 @@
 # AI Deck Kit — Project Changelog
 
-## 1.5.2 — 2026-11-15
+## 1.5.2 — 2026-11-16
 
 - **HTML exports render with their deck styling again.** Since 1.5.0 the
   export moves its inlined stylesheet into `<body>` so the loader paints
@@ -20,6 +20,8 @@
 
 ## 1.5.1 — 2026-11-15
 
+Not tagged on its own; first shipped in v1.5.2.
+
 - **Large exports pass the CSP check.** The headless check streams Chrome's
   DOM dump to a file instead of a 32 MB pipe buffer, so single-file exports
   with many embedded images no longer fail with `ENOBUFS`. PDF export's
@@ -30,6 +32,8 @@
   plugin is split into focused modules.
 
 ## 1.5.0 — 2026-11-15
+
+Not tagged on its own; first shipped in v1.5.2.
 
 - **Progressive HTML startup.** HTML export now prioritizes the first four slides,
   gates until their images are loaded and decoded, and re-prioritizes after a
@@ -44,10 +48,11 @@
   listbox so native-browser inline-style violations do not require a policy
   relaxation.
 - **Docs.** Updated the export PRD, functional requirements, architecture,
-  presentation-crafting skill, README, and release evidence. Publishing remains
-  approval-pending.
+  presentation-crafting skill, README, and release evidence.
 
 ## 1.4.1 — 2026-11-14
+
+Not tagged on its own; first shipped in v1.5.2.
 
 - Standalone HTML export embeds each referenced image once. Slide props keep
   plain `assets/` paths; the build adds one shared table of data URIs and a
@@ -103,7 +108,24 @@
   diagram IR v1; shipped showcase deck as the conformance fixture; motion token
   and template rendering fixes.
 
+## 1.0.2 — 2026-08-29
+
+- Slide add, remove, and move cascade-rename numeric slide ids to match their
+  new position and report the final id.
+- Arrow keys navigate exported decks while focus is inside the slide iframe.
+- A failing view transition no longer freezes the deck.
+- The release workflow failed for this tag, so the GitHub release has no
+  attached assets.
+
+## 1.0.1 — 2026-08-28
+
+- When `aideck upgrade` cannot fetch the package, its error message suggests
+  retrying with `npm_config_userconfig=/dev/null`; the README gained a matching
+  troubleshooting entry.
+
 ## 1.0.0 — 2026-08-28
+
+Not tagged on its own; first shipped in v1.0.1.
 
 - Added dual-schema `content.md` parsing and validation: existing v1 decks stay
   unchanged, while new decks from the shipped templates use canonical v2.
@@ -136,4 +158,4 @@
 - Added GitHub Actions CI/release workflows and deployment/upgrade documentation.
 - Migrated shipped template helpers to shared primitive block compositions and base-token aliases.
 - Added nested-workspace validation and HTML/PDF export coverage for Swiss Modern and Linear Dark.
-- Verification note: local lint, typecheck, validators, source-fixture smoke, exports, and package dry-run passed; registry-backed clean install remains blocked by npm DNS `ENOTFOUND`, and no remote release is claimed.
+- Verification note: local lint, typecheck, validators, source-fixture smoke, exports, and package dry-run passed; registry-backed clean install was blocked by npm DNS `ENOTFOUND` at the time (historical), and no remote release was claimed.
