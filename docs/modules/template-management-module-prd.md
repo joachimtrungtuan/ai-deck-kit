@@ -13,7 +13,7 @@ Authors and versions template sets (`.template` bundles), and keeps decks in a k
 
 ## 2. Responsibilities
 - **In scope:** `aideck template new/validate/list/version`, `aideck deck status/retemplate`, .template bundle structure (`template-manifest.json`, design-system.css with motion tokens, layouts/, icon-policy.md), token customization, four version axes (`templateVersion`, `slideTypeCatalog`, `blockCatalog`, `contentSchemaVersion`).
-- **Out of scope:** primitive block definitions (owned by design-primitives), deck content authoring (owned by presentation).
+- **Out of scope:** primitive block definitions (owned by design-primitives), deck content authoring (owned by presentation), workspace commands `init`/`upgrade` and the deck validator `aideck validate` (owned by core-orchestration; referenced here).
 
 ## 3. Surfaces
 - **CLI:** `aideck template new <name>` (scaffold .template in project `templates/`), `aideck template validate <name>` (check the bundle in place), `aideck template list` (every resolvable template with origin + `overrides shipped`), `aideck template version <name> [--bump <part>]` (read or bump semver; refuses shipped defaults), `aideck deck status [<slug>]` (drift), `aideck deck retemplate <slug> [--to <name>]` (re-sync one deck).
@@ -30,11 +30,11 @@ Authors and versions template sets (`.template` bundles), and keeps decks in a k
 
 ## 6. Dependencies
 - `design-primitives` (block/motion catalog versions).
-- `deck-format-spec.md` (.template bundle § 9, embedding § 8, portability § 8).
+- `deck-format-spec.md` (§9 `.template` bundles, §8 portability and template snapshot).
 - `system-architecture.md` (versioning axes § 6, templates § 4).
 
 ## 7. Success Criteria
-- [x] `aideck template new` scaffolds .template with required files (`template-manifest.json`, design-system.css, layouts/, icon-policy.md).
+- [x] `aideck template new` scaffolds .template with required files (`template-manifest.json`, design-system.css, `layouts/layout-index.json`, icon-policy.md, schema-guidance.md, preview-props.json). The scaffold is a starting point, not a valid template: it has no layouts and no `designTokens`, so it fails `aideck template validate` and the skill's `validate-template-manifest.mjs` until the author fills it in.
 - [x] Template manifest declares required block/motion/slide-type-catalog versions.
 - [x] `aideck new` embeds template snapshot into .deck for portability.
 - [x] Versioning supports four semantic axes independently (`templateVersion` != `blockCatalog` version, etc.).
@@ -44,6 +44,8 @@ Authors and versions template sets (`.template` bundles), and keeps decks in a k
 - [x] `deck.json` records `template.origin`, so "moved forward" and "different template, same name" are distinguishable.
 - [x] `deck retemplate` re-syncs one deck, refuses an incompatible target, restores on failure, and never rewrites `content.md`.
 - [x] `remove template --reassign` re-templates affected decks before deleting; without it, the delete is refused.
+- [ ] Shipped template manifests target `contentSchemaVersion` 3.2.0, matching the engine. (Today they declare 3.1.0.)
+- [ ] The published `deck-manifest.schema.json` lists `template.origin` as an optional field. (`aideck new` writes it, but the schema does not declare it.)
 
 ## 8. Risks & Mitigations
 - **Template not portable:** embed snapshot at deck-creation time. Mitigation: aideck new always embeds resolved template.
