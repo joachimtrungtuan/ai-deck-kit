@@ -32,9 +32,9 @@ default of the same name everywhere the CLI resolves one.
 - `content.md` is the one canonical authored file: copy, visual direction, speaker notes, design notes, review questions, and explicit override reasons.
 - `schema-guidance.md` records the deck's schema/template boundary for agents;
   it does not replace `deck.json` or migrate content.
-- `assets/` stores deck-specific images, generated graphics, and local media. `assets/diagrams/` holds diagram IR JSON sources (one file per diagram slide; see `diagram-authoring.md`); the rendered diagram lives in that slide's `override`, and the IR ships with the export so it can be re-rendered.
+- `assets/` stores deck-specific images, generated graphics, and local media. `assets/diagrams/` holds diagram IR JSON sources (one file per diagram slide; see `diagram-authoring.md`); the rendered diagram lives in that slide's `override`, and the IR travels with the `.deck` and `aideck pack` (not the HTML export), so re-render from the deck.
 - `template/` is the deck's frozen snapshot, taken at creation. It is what preview and export render, so editing the source template never disturbs an existing deck. Replace it only through `aideck deck retemplate`.
-- `.build/` stores regenerated source and exports; never treat it as canonical input.
+- `.build/` holds export output (`.build/export/`); never treat it as canonical input.
 - Do not create per-template or per-deck app scaffolds. `engine/preview-app/` is the one shared runtime.
 
 ## Naming
