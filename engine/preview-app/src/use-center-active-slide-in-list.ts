@@ -13,19 +13,42 @@ export function useCenterActiveSlideInList(navRef: { current: HTMLElement | null
     const nav = navRef.current;
     const row = nav?.querySelector<HTMLElement>(".is-active");
     if (!nav || !row) return;
-    const navRect = nav.getBoundingClientRect();
     // Collapsed sidebar: the nav has no box; keep the first-run flag so the
     // next change after expanding still centers instantly.
-    if (navRect.height === 0) return;
-    const rowRect = row.getBoundingClientRect();
+    if (nav.getBoundingClientRect().height === 0) return;
     const first = isFirst.current;
     isFirst.current = false;
-    const fullyVisible = rowRect.top >= navRect.top && rowRect.bottom <= navRect.bottom;
-    if (fullyVisible) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    nav.scrollTo({
-      top: nav.scrollTop + (rowRect.top - navRect.top) - (navRect.height - rowRect.height) / 2,
-      behavior: first || reduce ? "auto" : "smooth",
+    const behavior: ScrollBehavior = first || reduce ? "auto" : "smooth";
+
+    const navRect = nav.getBoundingClientRect();
+    const rowRect = row.getBoundingClientRect();
+    const appliedTop = applyCentering(nav, navRect, rowRect, behavior);
+
+    if (!first || appliedTop === null) return;
+    // Web fonts load after the first paint and shift row metrics, so the
+    // opening scroll can land slightly off center. Re-check once when fonts
+    // settle and finish the centering we started — instant, and only while
+    // the scroll position is still the one we applied (any user scroll or
+    // later animation cancels it).
+    const baseTop = appliedTop;
+    document.fonts.ready.then(() => {
+      if (navRef.current !== nav || Math.abs(nav.scrollTop - baseTop) > 1) return;
+      const currentRow = nav.querySelector<HTMLElement>(".is-active");
+      if (!currentRow) return;
+      const currentNavRect = nav.getBoundingClientRect();
+      if (currentNavRect.height === 0) return;
+      const currentRowRect = currentRow.getBoundingClientRect();
+      const top = nav.scrollTop + (currentRowRect.top - currentNavRect.top) - (currentNavRect.height - currentRowRect.height) / 2;
+      nav.scrollTo({ top, behavior: "auto" });
     });
   }, [activeIndex]);
+}
+
+/** Scrolls the nav so the row is vertically centered; returns the applied scrollTop, or null when no scroll was needed. */
+function applyCentering(nav: HTMLElement, navRect: DOMRect, rowRect: DOMRect, behavior: ScrollBehavior): number | null {
+  if (rowRect.top >= navRect.top && rowRect.bottom <= navRect.bottom) return null;
+  const top = nav.scrollTop + (rowRect.top - navRect.top) - (navRect.height - rowRect.height) / 2;
+  nav.scrollTo({ top, behavior });
+  return behavior === "auto" ? nav.scrollTop : top;
 }

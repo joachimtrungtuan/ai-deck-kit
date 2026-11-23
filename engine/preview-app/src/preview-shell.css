@@ -92,6 +92,7 @@ button {
   align-content: start;
   gap: 6px;
   overflow-y: auto;
+  overflow-anchor: none;
   overscroll-behavior: contain;
   padding-right: 6px;
   scrollbar-color: #5a5a54 transparent;
