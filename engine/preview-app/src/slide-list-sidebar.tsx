@@ -1,6 +1,7 @@
 import { useRef } from "react";
 
 import type { PreviewSource } from "./preview-types";
+import { SidebarDeckTitle } from "./sidebar-deck-title";
 import { useCenterActiveSlideInList } from "./use-center-active-slide-in-list";
 
 export function SlideListSidebar({ activeIndex, collapsed, galleryHref, onSelect, presentHref, source }: {
@@ -19,7 +20,7 @@ export function SlideListSidebar({ activeIndex, collapsed, galleryHref, onSelect
         <div className="preview-slide-header">
           {galleryHref && <a className="preview-back-link" href={galleryHref}>← All templates</a>}
           <p className="preview-label">Slides</p>
-          <h1>{source.label}</h1>
+          <SidebarDeckTitle label={source.label} />
           {presentHref && <a className="preview-back-link" href={presentHref}>▶ Present</a>}
         </div>
       </header>

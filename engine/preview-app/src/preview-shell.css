@@ -49,6 +49,32 @@ button {
   font-size: 20px;
   font-weight: 600;
   line-height: 1.2;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.preview-sidebar h1.is-expanded {
+  display: block;
+  -webkit-line-clamp: unset;
+}
+
+.preview-title-toggle {
+  justify-self: start;
+  border: 0;
+  padding: 0;
+  background: none;
+  color: #a7a79f;
+  cursor: pointer;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 11px;
+}
+
+.preview-title-toggle:hover,
+.preview-title-toggle:focus-visible {
+  color: #f7f7f2;
 }
 
 .preview-label {
@@ -234,6 +260,7 @@ button {
 .preview-slide-header {
   display: grid;
   gap: 6px;
-  flex: none;
+  flex: 1;
+  min-width: 0;
   padding-bottom: 16px;
 }
