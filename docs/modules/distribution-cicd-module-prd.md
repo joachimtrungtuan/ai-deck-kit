@@ -46,6 +46,10 @@ Installs AI Deck Kit into projects, manages versioning, upgrades engine, and run
 - [x] Init runs a prerequisite preflight and refuses to write anything when required software (Node ≥ 22.6.0, npm, git) is missing or the OS is not macOS/Linux; soft dependencies warn only; `--skip-checks` bypasses it.
 - [x] Init links the engine skills into the project's agent home (`.claude`/`.agents`), prompting when the home is only found further up the tree, and never overwriting a directory it did not create.
 - [x] Init offers one-time registration of a workspace-resolving `aideck` launcher; registration is machine-wide but execution stays project-scoped.
+- [ ] Init and upgrade write the agent-rules block into the project's root governance files, not the kit folder. The root is the nearest ancestor of the workspace that holds `AGENTS.md` or `CLAUDE.md`, else the git root. Paths in the block carry the kit-folder prefix (for example `slides/engine/**`, `slides/decks/`). (Today the block lands next to the kit, and `templates/`/`decks/` carry no prefix.)
+- [ ] The block uses the marker pair `<!-- BEGIN ai-deck-kit -->` / `<!-- END ai-deck-kit -->` and is byte-identical in every rules file, so governance tools that keep marked regions verbatim (such as the `agent-governance-setup` validator) leave it intact.
+- [ ] Upgrade finds a block left in a nested kit folder or under the old marker, writes the root copy, then offers to remove the stale one.
+- [ ] When the project has a `GEMINI.md`, the block is written there too. Gemini CLI reads `GEMINI.md` by default; Codex and OpenCode read `AGENTS.md`.
 
 ## 8. Risks & Mitigations
 - **Partial install failure:** init is not atomic. Mitigation: it is resumable; re-running init completes the workspace.

@@ -1,7 +1,7 @@
 ---
 module: "core-orchestration"
 surface: ["cli", "skill"]
-status: "shipped"
+status: "partial"
 version: "0.2.0"
 depends_on: []
 ---
@@ -38,6 +38,10 @@ Orchestrates the AI Deck Kit workspace by resolving the engine/decks split, mana
 - [x] Upgrade pulls new engine; `decks/` untouched; version pinned in both files.
 - [x] Doctor reports schema/catalog/template version mismatches without silent migration.
 - [x] List enumerates all decks with slug + status.
+- [ ] The engine ships `engine/CONSTITUTION.md`: short numbered articles an agent reads before any AI Deck Kit action. The articles cover CLI-first operations (what goes through `aideck` rather than direct edits), the write boundary, the template escalation ladder (see Template Management), template version bumps, one template per deck, verify before handoff, diagrams through the diagram IR, and keeping project knowledge in project files rather than agent memory.
+- [ ] The root governance block is a short pointer of about ten lines that names the constitution and requires reading it before any kit action, instead of restating the rules.
+- [ ] Both kit skills open with a step that reads the constitution, and `aideck verify` findings cite the article they enforce.
+- [ ] This repository's `CLAUDE.md` and `AGENTS.md` cite the same constitution file.
 
 ## 8. Risks & Mitigations
 - **Root pointer missing:** doctor detects, suggests re-init. Mitigation: init writes pointer atomically.
