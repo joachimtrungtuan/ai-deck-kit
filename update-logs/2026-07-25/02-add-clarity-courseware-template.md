@@ -30,3 +30,13 @@ Course lesson decks need a compact, practical layout set with enough controlled 
 ## Follow-ups
 
 None.
+
+## Notes migrated from journal
+
+Carried over from the deleted `docs/journals/260725-0933-clarity-courseware-template.md`.
+
+- **Compact catalog:** background is a shared option, not a catalog multiplier. Treating it as one would have turned 25 layouts into 75 gallery entries.
+- **No template-name routing:** routing by template name would have made the gallery look done while leaving portable decks fragile. The final review found two gaps, and both were fixed before handoff: embedded-template identity needed an explicit contract test, and exported HTML needed coverage for its Newsreader assets.
+- **Fonts:** Inter is the primary face. Newsreader is only for highlight and quote treatments. Standalone export embeds the normal, italic and Vietnamese Newsreader data.
+- **Snapshot identity:** embedded snapshots resolve first, for portability. They must match the deck's pinned name and version exactly, so a stale or wrong snapshot can never render silently.
+- **Guidance for future templates:** add each template as a data-driven bundle (catalog, manifest, layout index, design assets). Never reintroduce template-name conditionals. Keep the generic resolver and its identity and font tests when changing preview or export.

@@ -58,5 +58,5 @@ IR file, `css`/`html` as YAML literal blocks, no `<script`, no `</style`.
 - The renderer emits only `primitive-anim-*` classes; it has no per-template
   branch, and none may be added. The active template's `--deck-motion-*` and
   `--deck-*` design tokens are what make the diagram look native to it.
-- On export, the whole `assets/` folder ships beside the HTML: whoever holds the
-  export holds the IR and can re-render from it.
+- The IR travels with the `.deck` folder and with `aideck pack`, not with the
+  HTML export (exports ship only referenced images). Re-render from the deck.

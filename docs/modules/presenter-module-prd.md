@@ -1,8 +1,8 @@
 ---
 module: "presenter"
 surface: ["cli", "runtime", "schema"]
-status: "implemented"
-version: "0.1.0"
+status: "shipped"
+version: "0.2.0"
 depends_on: ["preview", "presentation", "annotation", "export-package"]
 ---
 
@@ -60,7 +60,7 @@ Free Markdown body with <strong>safe</strong> HTML formatting.
 
 ## 5. Surfaces
 
-- **CLI:** `aideck present <deck> [--export]`. This command validates the deck, runs `aideck export html` if `--export` is set and the export is missing or stale, then starts the preview server on the presenter route.
+- **CLI:** `aideck present <deck> [--export] [--port <port>] [--no-open]`. With `--export` it rebuilds the HTML export first when it is missing or older than any of its sources, then starts the preview server on the presenter route. It does not validate the deck first.
 - **Runtime:** a presenter route and an audience route in the preview app, plus a **Present** button in the serve shell.
 - **Skill:** `presentation-crafting` documents the notes schema and how to present.
 
@@ -73,13 +73,15 @@ Free Markdown body with <strong>safe</strong> HTML formatting.
 - Remote control from a phone, recording, or audience Q&A.
 - Writing back to `content.md` from presenter mode.
 
-## 7. Done means
+## 7. Success Criteria
 
-- `aideck present <deck>` and `aideck present <deck> --export` both open the presenter window. Next and Previous move the audience window, proven by a recorded manual checklist on Chromium plus node:test coverage of the navigation and message logic.
-- With an external screen and permission granted, the audience window lands fullscreen on that screen. Without them, it opens as a separate window. Both cases are checked manually on a real second display.
-- Requirements 3–16 each have a passing node:test unit test (pure logic) or a recorded manual check (window and UI behaviour).
-- `aideck export html` output is byte-for-byte free of speaker notes (checked by a test).
-- Validators, the skill docs and this PRD reflect the new notes schema. The engine version and content schema are bumped.
+- [x] `aideck present <deck>` and `aideck present <deck> --export` both open the presenter window, and `--export` rebuilds a missing or stale export first (`present.test.ts`).
+- [x] Navigation, cross-window messaging, keyboard handling, audience-window placement logic, speaker-notes parsing and sanitizing, talk clock, rehearsal log and export drift detection have passing node:test coverage (`engine/cli/tests/presenter-*.test.ts`).
+- [x] `aideck export html` output carries no speaker notes (`strip-speaker-notes.test.ts`).
+- [x] Validators, the skill docs and this PRD reflect the notes schema (`Pacing`, `Target`, `Cue`); the engine version and content schema were bumped.
+- [x] Confirmed in real use on Chromium (user, 2026-11-19): Next and Previous move the audience window in both live and `--export` modes, and clickers work.
+- [x] Confirmed in real use (user, 2026-11-19): on a real second display, the audience window lands fullscreen with permission granted, and opens as a separate window without it.
+- [x] Window and UI behaviour in requirements 3–16 that unit tests cannot reach (mirror animation sync, theme, font zoom, blackout and freeze, layout splitter) is confirmed in real use (user, 2026-11-19).
 
 ## 8. Resolved Details (2026-10-28)
 - **Freeze (R9):** the presenter mirror keeps showing the frozen audience slide. The slide being browsed appears in the next-slide frame, labelled "browsing". Unfreezing sends the audience to the browsed slide.

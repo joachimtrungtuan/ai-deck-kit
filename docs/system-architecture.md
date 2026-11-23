@@ -1,7 +1,7 @@
 # AI Deck Kit — System Architecture
 
 **Status:** Active architecture spec (2026-08-28). Phases 01–08 runtime, distribution, template migration, QA, and the 1.0.0 dual-schema cutover are implemented locally.
-Companion specs: `project-overview-pdr.md`, `deck-format-spec.md`, `development-roadmap.md`.
+Companion specs: `project-overview-pdr.md`, `deck-format-spec.md`.
 
 ## 1. Architecture Principles
 
@@ -21,7 +21,7 @@ Install creates two logical roots plus a root pointer:
 ├── ai-deck-kit.json            ← ROOT POINTER (always at project root)
 ├── <engine-root>/              ← engine (root or a subfolder, user's choice)
 │   ├── cli/                     ← Node/TS CLI core (aideck)
-│   ├── skills/                  ← skill bundles (crafting, template, generation)
+│   ├── skills/                  ← skill bundles (presentation-crafting, presentation-template-creation, content-schema-migration)
 │   ├── templates/               ← SHIPPED DEFAULTS ONLY (read-only) + catalogs
 │   ├── preview-app/             ← shared React preview + export runtime
 │   └── engine.version.json      ← pinned engine version
@@ -79,10 +79,10 @@ Every layer keys off artifacts the installer creates. The kit's own repository h
 
 ### Install-location flexibility (root or subfolder)
 
-The engine may be installed **at the project root** or **in any subfolder** — user's choice at `init` time. In both cases the installer writes `ai-deck-kit.json` **at the project root**, recording the resolved engine + decks paths:
+The engine installs into a subfolder: `engine/` by default (`--here` states it explicitly), or another subfolder via `--dir`. `init` refuses the project root. In both cases the installer writes `ai-deck-kit.json` **at the project root**, recording the resolved engine + decks paths:
 
 ```json
-{ "engineRoot": "./tools/ai-deck-kit", "decksRoot": "./decks", "engineVersion": "0.1.0" }
+{ "engineRoot": "./engine", "decksRoot": "./decks", "engineVersion": "1.5.2" }
 ```
 
 ### Workspace resolution
@@ -97,7 +97,7 @@ This is a **continuous-development / CI-CD** project: the engine ships new capab
 - **Install:** `npx github:joachimtrungtuan/ai-deck-kit init [--here | --dir <subfolder>]` is the configured GitHub-source entrypoint. It runs a prerequisite preflight, scaffolds the two roots + root pointer, installs the engine at the chosen version, writes the `./aideck` project wrapper, links the engine skills into the project's agent home, and offers to register the global `aideck` launcher. Registry-backed clean-install proof remains pending.
 - **Command resolution:** the registered `aideck` is a version-agnostic resolver (`engine/cli/resolver.mjs`) that walks up to the nearest `ai-deck-kit.json` and runs that workspace's engine. Registration is therefore one-time and machine-wide while execution stays project-scoped.
 - **CI (engine repo):** on push/PR → lint, typecheck, run CLI + template validators, install export tools, run nested-workspace HTML/PDF export smoke tests, and verify upgrade hash safety; tagged releases pack the root distribution package.
-- **Upgrade (installed copy):** `aideck upgrade [--to <version>]` pulls a newer engine into the resolved `engineRoot` only; `decks/` and project `templates/` remain untouched. Engine version pinned in `ai-deck-kit.json` + `engine.version.json`.
+- **Upgrade (installed copy):** `aideck upgrade [--to <version>]` replaces the resolved `engineRoot` whole, then refreshes what the project runs: the root pointer, the `AGENTS.md`/`CLAUDE.md` rules block, skill links and hooks, and the integrity manifest; it also rescues legacy templates and runs `doctor`. It never writes to `decks/` or project `templates/` (`assertUpgradeScope`). A bare `upgrade` fetches `main` HEAD, not the latest tag, and ignores `AIDECK_GITHUB_REPOSITORY`. Engine version pinned in `ai-deck-kit.json` + `engine.version.json`.
 - **Compatibility:** engine declares which `contentSchemaVersion`, `slideTypeCatalog`, and `templateVersion` ranges it supports; `aideck doctor` reports mismatches and never force-migrates decks silently.
 - **Schema authority:** `engine/schemas/content-schema-guidance.md` owns the
   durable version/dispatch invariants. Template and deck `schema-guidance.md`
@@ -201,11 +201,11 @@ Small and curated — not a general animation engine.
 
 ### 5.1 Presenter mode
 
-`aideck present` serves the shared preview runtime and opens `/?present`
-(or `/?present&source=export` for the frozen export) plus `/?audience`. The two
-windows sync over `BroadcastChannel("aideck-present:<deckId>")`; the presenter
+`aideck present` serves the shared preview runtime and opens only `/?present`
+(or `/?present&source=export` for the frozen export); the presenter opens
+`/?audience` from there. The two windows sync over `BroadcastChannel("aideck-present:<deckId>")`; the presenter
 owns the position. Notes are parsed from `content.md` in the live runtime only:
-the export build strips `### Speaker Notes` so a shared export never carries them.
+the export build strips `### Speaker Notes` so a shared export never carries them (Design Notes and Review Questions are not stripped).
 Source: `engine/preview-app/src/presenter/`, `engine/cli/commands/present.ts`.
 
 ## 6. Versioning (axes carried + extended from current system)
@@ -281,7 +281,7 @@ user prompt ─▶ agent (skill) ─▶ aideck new (CLI scaffolds .deck from tem
 
 ## 9. Distribution Decisions (locked 2026-07-22)
 
-- **Install location:** engine installs at the **project root** by default (`--dir` still allows a subfolder; root pointer keeps it runnable from root either way).
+- **Install location:** engine installs in `engine/` by default (`--dir` picks another subfolder; `init` refuses the project root). The root pointer keeps it runnable from the root either way.
 - **Publish channel:** **npx-from-GitHub** — `npx github:joachimtrungtuan/ai-deck-kit init`. No npm registry account needed. AI Deck Kit lives in its **own dedicated GitHub repo** whose root *is* the engine/package. User projects gitignore `engine/` and commit `decks/` + `ai-deck-kit.json`.
 - **Repo layout:** **single package** — one `package.json` at engine repo root; modules are folders, one version, one publish. Revisit workspaces only if a module needs independent versioning.
 

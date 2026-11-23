@@ -84,11 +84,11 @@ The installer will:
 **Options**:
 
 ```sh
-# Keep the toolkit in a subfolder instead of the project root:
+# Install into a different subfolder than the default engine/:
 npx github:joachimtrungtuan/ai-deck-kit init --dir tools/ai-deck-kit
 
 # Install a specific released version:
-npx github:joachimtrungtuan/ai-deck-kit#v0.1.0 init --here
+npx github:joachimtrungtuan/ai-deck-kit#v1.5.2 init --here
 
 # Continue even if the software check fails (not recommended):
 npx github:joachimtrungtuan/ai-deck-kit init --here --skip-checks
@@ -391,8 +391,8 @@ Packing uses the `zip` command, which macOS and most Linux systems already have.
 ## 10. Keeping the toolkit current
 
 ```sh
-aideck upgrade              # latest engine
-aideck upgrade --to 1.0.0   # a specific version
+aideck upgrade                  # newest engine on main (may be ahead of the latest release)
+aideck upgrade --to <version>   # a tagged release, e.g. --to 1.5.2
 ```
 
 Only `engine/` is replaced. Your `decks/` and `templates/` are never copied, moved,
@@ -420,7 +420,7 @@ Removing a design that decks are using needs `--reassign`: the kit moves those d
 onto the design you name **before** deleting anything, so no deck is ever left
 pointing at something that is gone. It refuses rather than guessing.
 
-`aideck uninstall` on its own removes `engine/` and the workspace pointer and leaves
+`aideck uninstall` on its own removes `engine/`, the workspace pointer and the `./aideck` wrapper, and leaves
 `decks/` and `templates/` untouched — your presentations survive. `--purge` is the
 one that deletes your work too. Either way, it also runs `skills unwire` for you —
 the skill links, Claude safeguard hooks, and boundary notes in `AGENTS.md`,

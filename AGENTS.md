@@ -8,7 +8,7 @@ Guidance for AI agents (OpenCode, Codex, Gemini CLI, and others) working in this
 
 **Core principles:** consistency, flexibility, portability, user control.
 
-> **Status (2026-07-28).** All eight migration phases are implemented: the two-root split, the `.deck` bundle format, the `aideck` CLI, the primitives layer, the shared preview/export runtime, and the installer. Tagged releases publish through GitHub Actions (see Releases); a registry-backed clean install remains unverified. Vision, architecture, and per-module PRDs live in `docs/`; read `docs/project-overview-pdr.md` + `docs/system-architecture.md` before structural work. **This repository develops the engine — decks and templates are authored in other projects that install the kit** (`npx github:joachimtrungtuan/ai-deck-kit init --here`; see `README.md`).
+> **Status.** Engine 1.5.2 released 2026-11-16 (see `docs/project-changelog.md`). The two-root split, the `.deck` bundle format, the `aideck` CLI, the primitives layer, the shared preview/export runtime, and the installer are implemented; per-module status is in `docs/modules/README.md`. Tagged releases publish through GitHub Actions (see Releases); a registry-backed clean install remains unverified. Vision, architecture, and per-module PRDs live in `docs/`; read `docs/project-overview-pdr.md` + `docs/system-architecture.md` before structural work. **This repository develops the engine — decks and templates are authored in other projects that install the kit** (`npx github:joachimtrungtuan/ai-deck-kit init --here`; see `README.md`).
 
 ## Structure
 
@@ -47,6 +47,15 @@ Before deck work (content → slides), READ `engine/skills/presentation-crafting
 7. **One shared preview runtime** (`engine/preview-app/`) — never scaffold per-template or per-deck apps.
 8. **Validate before handoff:** decks with `presentation-crafting/scripts/validate-slide-content.mjs`; templates with `presentation-template-creation/scripts/validate-template-manifest.mjs`.
 9. **The engine is off limits in installed projects — but not here.** In a project that installed the kit, `engine/**` is read-only: upgrade replaces it whole. Everything a design needs lives in its bundle (layouts, CSS, icon policy, `preview-props.json`, manifest `fonts`); everything a presentation needs lives in its `.deck`. This repository is where the engine is authored, so edits here are the work — but when adding a capability, ask where a *consumer* would put it, and if the honest answer is "in the engine", the design is wrong. See `docs/system-architecture.md` → "Write boundary".
+
+## Docs-First Workflow (required)
+
+The docs are the requirement record. Code follows the docs, never the other way round.
+
+1. **New requirement → docs first.** When the user states a new requirement, or changes an existing one (a feature, a behavior change, a constraint), first identify the owning doc: the module PRD in `docs/modules/`, or the system PRD `docs/project-overview-pdr.md` for anything that cuts across modules. Ask the user whether to record it there before planning or coding. Record it once they confirm, as an unchecked success criterion or a functional/non-functional requirement. Bug fixes that restore already-documented behavior don't need this.
+2. **Plans originate from the docs.** Every plan in `plans/` links to the doc section it implements, and its acceptance criteria are copied from that doc's criteria. If no doc covers the work yet, do step 1 first. A plan must never be the only place a requirement lives.
+3. **Done means docs match code.** A feature isn't done until its owning PRD criterion is ticked (`- [x]`), the PRD's `status` reflects reality, and the system PRD's module map is still accurate. Do this in the same change as the code, alongside the update log.
+4. **Docs drift is a bug.** If you notice a doc that contradicts the code, raise it with the user rather than silently picking one.
 
 ## Karpathy Coding Guidelines
 

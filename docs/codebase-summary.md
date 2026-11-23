@@ -1,15 +1,13 @@
 # AI Deck Kit — Codebase Summary
 
-**Generated:** 2026-11-15
-**Source:** `repomix-output.xml` (Repomix v1.19.0)
-
 ## Current Shape
 
 AI Deck Kit is a single-package, agent-native presentation toolkit. The root package exposes the `ai-deck-kit` installer and `aideck` binary. The `engine/` tree contains the deterministic CLI, preview/export runtime, primitives, skills, and shipped templates. User decks and user-authored templates are separate workspace data roots.
 
 The shipped template set comprises `swiss-modern` and `linear-dark`; both declare
-the current `slideTypeCatalog: "v2"` and `contentSchemaVersion: "3.2.0"`, at
-template version `3.4.0`. The engine
+the current `slideTypeCatalog: "v2"` and `contentSchemaVersion: "3.1.0"`, at
+template version `3.4.0`. The engine itself is at content schema `3.2.0`; the
+showcase fixture is `3.0.0`. The engine
 supports content-schema majors 1, 2, and 3: existing v1 decks remain frozen,
 while newly created decks inherit the selected template's schema. Project-local templates and existing
 decks are not migrated by upgrade.
@@ -22,7 +20,7 @@ AI Presentation/
 │   ├── cli/                     # aideck commands, workspace resolution, resolver launcher
 │   ├── primitives/              # shared blocks, motion, and tokens
 │   ├── preview-app/             # shared React preview/export runtime
-│   ├── skills/                  # crafting, validation, and export skills
+│   ├── skills/                  # presentation-crafting, presentation-template-creation, content-schema-migration
 │   ├── templates/               # *.template presets and catalog documents
 │   └── engine.version.json      # engine compatibility/version record
 ├── scripts/                     # lint, validation, and CI smoke orchestration
@@ -54,26 +52,26 @@ ImageMagick.
 
 ## Runtime Flow
 
-1. The installer checks prerequisites, copies the pinned engine into the project root or a selected subfolder, writes `ai-deck-kit.json` and the `./aideck` wrapper, links the engine skills into the project's agent home, and offers to register the global launcher.
+1. The installer checks prerequisites, copies the pinned engine into `engine/` (default) or another subfolder via `--dir` (the project root is refused), writes `ai-deck-kit.json` and the `./aideck` wrapper, links the engine skills into the project's agent home, and offers to register the global launcher.
 2. `aideck` walks upward to resolve that pointer and operates on the selected `decks/` root. The registered launcher is `engine/cli/resolver.mjs`, which carries no version of its own and delegates to the resolved workspace's engine.
 3. `aideck new` creates a `.deck` bundle from a shipped template and embeds its
    pinned snapshot. Manifest-backed preview resolves that embedded snapshot
-   first, then the installed `engine/templates/<name>.template` bundle.
+   first, then project `templates/<name>.template`, then the shipped `engine/templates/<name>.template` (the project copy wins on a name clash).
 4. The shared preview runtime reads the selected bundle's manifest, layout
    index, components, CSS, and deck class generically, then exports standalone
    single/web HTML or raster PDF.
-5. `aideck upgrade` replaces only the resolved engine tree, refreshes engine dependencies, and verifies deck-tree preservation without migrating user decks or project templates.
+5. `aideck upgrade` replaces the resolved engine tree and refreshes engine dependencies, the root pointer, the rules block, skill links and hooks, and the integrity manifest; it rescues legacy templates and runs `doctor`. `assertUpgradeScope` keeps it out of `decks/` and project `templates/`; user decks are never migrated.
 
 ## Verification Snapshot
 
 The progressive export implementation has local evidence for lint, TypeScript
 typecheck, template validation, source-fixture smoke coverage, HTML/PDF export,
 native Chrome/Safari/Firefox checks, and `npm pack --dry-run`. The repository
-also defines GitHub Actions for CI and tagged release packaging. Release
-publication remains an external workflow decision; this summary does not claim a
-published v1.5.0.
+also defines GitHub Actions for CI and tagged release packaging. v1.5.2 was
+published by the `Engine Release` workflow on 2026-11-16; some versions landed
+untagged (see `project-changelog.md`).
 
-The local registry-backed clean-install check was not completed because npm DNS resolution returned `ENOTFOUND`. No remote release publication is represented as completed in this summary.
+A registry-backed clean install is still unverified.
 
 ## Maintenance Notes
 

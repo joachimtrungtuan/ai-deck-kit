@@ -1,9 +1,9 @@
 ---
 module: "annotation"
 surface: ["cli", "runtime"]
-status: "draft"
-version: "0.1.0"
-depends_on: ["presentation"]
+status: "shipped"
+version: "0.2.0"
+depends_on: ["presentation", "preview"]
 ---
 
 # Module PRD: Annotation
@@ -12,11 +12,11 @@ depends_on: ["presentation"]
 Reuses existing in-content annotation approach (Speaker Notes, Design Notes, Review Questions in content.md). No new mechanism; module validates & surfaces annotations, referenced by presentation-crafting skill.
 
 ## 2. Responsibilities
-- **In scope:** `aideck validate` surfaces annotations, enforce annotation presence per slide (e.g., speaker notes required for all slides), annotation policy enforcement, validation against `annotation-policy.md`; a preview-time feedback toolbar (`agentation`, injected into the slide iframe by `engine/preview-app/src/fixed-slide-canvas.tsx`) for click-to-annotate review of individual elements on the rendered slide.
-- **Out of scope:** annotation storage (lived in content.md sections).
+- **In scope:** `aideck validate` surfaces annotations and requires speaker notes on every slide, validation against `annotation-policy.md`; a preview-time feedback toolbar (`agentation`, injected into the slide iframe by `engine/preview-app/src/fixed-slide-canvas.tsx`) for click-to-annotate review of individual elements on the rendered slide.
+- **Out of scope:** annotation storage (lived in content.md sections); blocking export or present on annotation findings (validation is run by hand before handoff).
 
 ## 3. Surfaces
-- **CLI:** `aideck validate [<deck-slug>]` (report missing annotations, structural issues); output includes annotation summary (speaker notes counts, review question counts).
+- **CLI:** `aideck validate [<deck-slug>]` reports structural issues as a list of errors and warnings, each prefixed with its slide label; warnings and errors go to stderr, and any error exits with status 1. A slide without a `### Speaker Notes` section is an error; malformed `Pacing:`/`Target:` header lines in the notes are warnings. Design Notes and Review Questions are not checked, and there is no per-type summary or count.
 - **Skill:** —
 - **Runtime:** `aideck serve --deck <id>` and `aideck serve --template <name>` render slide
   content inside a fixed 1600×900 `<iframe>` (`FixedSlideCanvas`, so `vw`/`vh` CSS resolves
@@ -52,7 +52,7 @@ Reuses existing in-content annotation approach (Speaker Notes, Design Notes, Rev
 
 ## 4. Inputs & Outputs
 - **Inputs:** `content.md` (annotation sections: Speaker Notes, Design Notes, Review Questions).
-- **Outputs:** validation report (list of slides with missing annotations, counts by type).
+- **Outputs:** validation report (errors and warnings on stderr, each prefixed with its slide label; exit 1 on errors). Export strips `### Speaker Notes` only; Design Notes and Review Questions ship in exported output.
 
 ## 5. Files & Data Touched
 - **Reads:** `decks/{slug}.deck/content.md`, annotation policy rules.
@@ -64,19 +64,16 @@ Reuses existing in-content annotation approach (Speaker Notes, Design Notes, Rev
 - `presentation` (content.md sections, field ownership).
 - `presentation-crafting/references/annotation-policy.md` (section names, required/optional rules).
 - `deck-format-spec.md` (content.md structure § 4).
-- `agentation` (npm, devDependency of `engine/`) — third-party feedback toolbar; see
+- `agentation` (npm, runtime dependency of `engine/`) — third-party feedback toolbar; see
   `THIRD_PARTY_NOTICES.md`.
 
 ## 7. Success Criteria
-- [ ] Validation detects missing speaker notes, design notes, or review questions per configured rules.
-- [ ] Report groups findings by slide + annotation type.
-- [ ] Annotation policy (e.g., "all slides must have speaker notes") enforced before export.
-- [ ] No new data format needed; reuses existing content.md sections.
+- [x] Validation reports a slide with no speaker notes as an error.
+- [x] No new data format needed; reuses existing content.md sections.
 - [x] Feedback toolbar present by default in `aideck serve --deck`/`--template`, absent from
       `aideck export html/pdf` output.
 
 ## 8. Risks & Mitigations
-- **Over-enforcement:** annotation policy rules configurable per deck or project. Mitigation: config flag in deck.json or ai-deck-kit.json.
 - **Annotation loss on sync:** presentations module preserves annotation sections. Mitigation: careful sync logic in presentation module.
 - **Annotations shared across slides of one deck:** Agentation mounts once per deck and only the
   portal children swap on slide navigation, so one deck's notes render on every slide of it and

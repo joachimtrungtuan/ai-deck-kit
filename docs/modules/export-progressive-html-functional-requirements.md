@@ -51,16 +51,19 @@ gives a clean baseline to measure the rest against. It ships before the modes an
   Verify by counting occurrences of each payload in `index.html`.
 - **FR-2** Asset payloads live in one shared slide asset table keyed by deck-relative path.
   Slide content keeps plain `assets/` paths and resolves them at render time. Owner:
-  `engine/preview-app/vite-deck-plugin.ts` (`inlineDeckAssets`).
+  `engine/preview-app/deck-asset-table.ts` (`collectDeckAssetTable`), called from
+  `engine/preview-app/vite-deck-plugin.ts`.
 - **FR-3** The asset list for each slide is derived from that slide's render props (the image
   and logo sources its layout actually reads). It is not taken from the authoring-only
   `assets:` frontmatter key. Why: `assets:` is an authoring hint, never rendered, and listing
   it as a second source is the duplication cause. Owner:
-  `engine/preview-app/src/content-schema-v2.tsx` (`authoringSlideYamlKeys`).
+  `engine/preview-app/deck-asset-table.ts` (`slideRenderProps`), excluding the keys in
+  `engine/preview-app/src/authoring-slide-yaml-keys.ts`.
 - **FR-4** Asset paths that do not resolve to a file under the deck's `assets/` fail the export
   with an error that names the path. Existing behavior; must not regress.
 - **FR-5** The Marusei reference deck (40 slides) targets a single file of about 15 MB. This is a
-  soft target: the export reports the size, and a slight overshoot does not block a release.
+  soft target: a slight overshoot does not block a release. **Not implemented:** the export does
+  not yet report its size; measure the file manually.
 - **FR-6** After FR-1 to FR-5, PDF export (`engine/skills/presentation-crafting/scripts/export-pdf.mjs`)
   still captures every image of every slide. This is a regression gate for the release.
 
@@ -102,6 +105,9 @@ then the slide, not wait for the whole deck.
 
 ## 6. Delivery
 
+Notes: the export strips only `### Speaker Notes`. `### Design Notes` and
+`### Review Questions` ship inside the bundle's deck content today; stripping them too is planned.
+
 ### 6.1 Single mode (per-slide data blocks)
 
 - **FR-30** Each slide's asset payloads are placed in a `<script type="text/plain" data-slide="N">`
@@ -127,8 +133,9 @@ then the slide, not wait for the whole deck.
 ### 7.1 Meta policy
 
 - **FR-50** Every exported `index.html`, in both modes, carries a
-  `<meta http-equiv="Content-Security-Policy">`. The policy is emitted at build time from the
-  template shell `engine/preview-app/export.html` (which has no CSP today).
+  `<meta http-equiv="Content-Security-Policy">`. The policy is injected after the Vite build by
+  `addExportSecurityMeta` (`engine/skills/presentation-crafting/scripts/export-html-csp-meta.mjs`),
+  called from `export-standalone-html.mjs`; the `export.html` shell carries no CSP of its own.
 - **FR-51** Directives are set as below. Each is the default unless an allowance from section 8
   adds an origin.
 
@@ -224,9 +231,10 @@ Why: a CSP written by hand is easy to get wrong. The export proves the page load
 policy active.
 
 - **FR-80** After the export is written, the check loads the exported `index.html` in headless
-  system Chrome. Chrome is located by the existing `findChrome()` in
-  `engine/skills/presentation-crafting/scripts/export-pdf.mjs`, including its `--chrome` and
-  `CHROME_PATH` overrides. The check does not add a new browser dependency.
+  system Chrome. Chrome is located by `findChrome()` in
+  `engine/skills/presentation-crafting/scripts/find-chrome-executable.mjs`. Through
+  `aideck export html` the only override is the `CHROME_PATH` environment variable; the
+  `--chrome` flag works only when `export-standalone-html.mjs` is run directly. The check does not add a new browser dependency.
 - **FR-81** The check runs for both modes and records any `securitypolicyviolation` event. It
   reads the recorder state from Chrome `--dump-dom` output.
 - **FR-82** Any violation fails the export with a non-zero exit. The message names the directive
@@ -256,7 +264,7 @@ policy active.
 
 | ID | Criterion | Covers |
 |----|-----------|--------|
-| AC-1 | Each image payload appears once in the Marusei single-mode export, and the export reports its size against the 15 MB soft target. | FR-1, FR-5 |
+| AC-1 | Each image payload appears once in the Marusei single-mode export, and the export size is measured against the 15 MB soft target (manual today; see FR-5). | FR-1, FR-5 |
 | AC-2 | PDF export of the same deck captures every image. | FR-6 |
 | AC-3 | Under a throttled connection, the loader is visible within about one second. | FR-20, FR-26 |
 | AC-4 | Jumping to slide 38 early shows the gate, then the slide. | FR-23, FR-24 |
@@ -319,7 +327,8 @@ Read these for the current implementation. Do not copy their details into this d
 | Export build config | `engine/vite.export.config.ts` |
 | Output folder assembly and rename | `engine/skills/presentation-crafting/scripts/export-standalone-html.mjs` |
 | CLI entry, PDF step | `engine/cli/commands/output.ts` |
-| Asset inlining | `engine/preview-app/vite-deck-plugin.ts` (`inlineDeckAssets`) |
-| Authoring-only keys | `engine/preview-app/src/content-schema-v2.tsx` (`authoringSlideYamlKeys`) |
+| Asset table | `engine/preview-app/deck-asset-table.ts` (`collectDeckAssetTable`) |
+| Authoring-only keys | `engine/preview-app/src/authoring-slide-yaml-keys.ts` |
 | Export HTML shell | `engine/preview-app/export.html` |
-| Chrome lookup, PDF capture | `engine/skills/presentation-crafting/scripts/export-pdf.mjs` (`findChrome`) |
+| Chrome lookup | `engine/skills/presentation-crafting/scripts/find-chrome-executable.mjs` (`findChrome`) |
+| PDF capture | `engine/skills/presentation-crafting/scripts/export-pdf.mjs` |
