@@ -55,7 +55,14 @@ function holdsUserRules(directory) {
         const path = join(directory, name);
         if (!existsSync(path))
             return false;
-        const text = readFileSync(path, "utf8");
+        let text;
+        try {
+            text = readFileSync(path, "utf8");
+        }
+        catch {
+            // Unreadable here means unreadable for the merge too — treat it as not governance and keep walking.
+            return false;
+        }
         return findBlock(text, MARKER_START, MARKER_END) === null && findBlock(text, LEGACY_MARKER_START, LEGACY_MARKER_END) === null;
     });
 }
@@ -67,15 +74,18 @@ function holdsUserRules(directory) {
  * the block moved up to the governance root) is found and offered for removal.
  */
 export function offerProjectAgentRules(projectRoot, engineDirectory, silentCreateMissing) {
+    const governanceRoot = resolveGovernanceRoot(projectRoot);
     let createMissing = silentCreateMissing;
     if (isInteractive()) {
         console.log("");
         const choice = promptChoice("Tell AI agents in this project where presentation work belongs?\n\nThis adds a short, clearly marked section to the project's AGENTS.md and CLAUDE.md: the\ntoolkit folder is off limits, your templates and decks are not. Anything you\nalready wrote in those files is kept exactly as it is.", ["Yes — add it (recommended)", "No thanks"]);
-        if (choice !== 0)
+        if (choice !== 0) {
+            // Declining the block is not a reason to stay silent about a stale copy from before.
+            reportOrRemoveStaleProjectAgentRules(projectRoot, governanceRoot);
             return;
+        }
         createMissing = true;
     }
-    const governanceRoot = resolveGovernanceRoot(projectRoot);
     const written = Object.entries(ensureProjectAgentRules(projectRoot, engineDirectory, createMissing)).filter(([, result]) => result === "created" || result === "updated");
     if (written.length) {
         console.log("");
@@ -94,7 +104,7 @@ function reportOrRemoveStaleProjectAgentRules(projectRoot, governanceRoot) {
         const remove = promptChoice(`An older boundary block still sits in ${stale.join(", ")} inside the kit folder.\nThe rules now live in the governance files above it. Remove the stale copy?`, ["Yes — remove it (recommended)", "Keep it"]);
         if (remove === 0) {
             stale.forEach((name) => stripBlockFromFile(join(projectRoot, name)));
-            console.log(`Removed the stale boundary block from ${stale.join(", ")}.`);
+            console.log(`Removed the stale boundary block from ${stale.join(", ")} in the kit folder.`);
             return;
         }
     }
@@ -117,16 +127,22 @@ export function findStaleProjectAgentRules(projectRoot) {
 /**
  * Write or refresh the boundary block in each rules file at the governance root.
  * `createMissing` false refreshes only files that already exist — what an upgrade should do, so a
- * project never wakes up owning files it never asked for.
+ * project never wakes up owning files it never asked for. A `GEMINI.md` inside the kit folder is
+ * refreshed too when the governance root is elsewhere: it exists (so it may be touched) and it is
+ * the file a Gemini-only user actually reads.
  */
 export function ensureProjectAgentRules(projectRoot, engineDirectory, createMissing) {
     const governanceRoot = resolveGovernanceRoot(projectRoot);
     const kitDirectory = toPosix(relative(governanceRoot, projectRoot));
     const block = boundaryBlock(engineDirectory, kitDirectory);
-    const names = [...RULES_FILES, ...(existsSync(join(governanceRoot, "GEMINI.md")) ? OPTIONAL_RULES_FILES : [])];
+    const targets = RULES_FILES.map((name) => ({ name, path: join(governanceRoot, name) }));
+    if (existsSync(join(governanceRoot, "GEMINI.md")))
+        targets.push({ name: "GEMINI.md", path: join(governanceRoot, "GEMINI.md") });
+    const kitGemini = join(projectRoot, "GEMINI.md");
+    if (governanceRoot !== projectRoot && existsSync(kitGemini))
+        targets.push({ name: "GEMINI.md", path: kitGemini });
     const results = {};
-    for (const name of names) {
-        const path = join(governanceRoot, name);
+    for (const { name, path } of targets) {
         if (!existsSync(path)) {
             if (!createMissing) {
                 results[name] = "skipped";

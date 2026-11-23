@@ -26,3 +26,14 @@ Closes the four unticked agent-rules-block criteria in `distribution-cicd-module
 
 - Phase 3 (engine constitution) builds on `verify.ts`; phases 4/7 share `project-agent-rules`/`init`/`upgrade` files — run in plan order.
 - External: `agent-governance-setup` skill must keep foreign `<!-- BEGIN <tool> -->` regions verbatim (out of this repo, already noted in the plan).
+
+## Review fixes
+
+Code review verdict: approve, no critical/high. Fixed:
+
+- Unreadable rules file no longer crashes the governance walk (`holdsUserRules` treats a read error as "not governance").
+- Declining the block interactively no longer hides a stale-copy report; the stale flow runs either way.
+- A `GEMINI.md` kept inside the kit folder is refreshed (never created) when the governance root is above it — a Gemini-only user keeps their block.
+- Stale-removal confirmation now says "in the kit folder"; three extra tests: intermediate ancestor beats git root (and paths stay governance-relative), `.git`-as-file (worktree) bounds the walk, stale detection/removal covers `GEMINI.md`.
+
+Not fixed (with reason): first-occurrence marker matching can hit user text that quotes the markers verbatim — pre-existing with the old markers and requires adversarial quoting to trigger; multi-kit monorepo unwire strips a shared governance-root block even if a sibling kit is live — the block is byte-identical shared text, so removal is semantically "unmanage this file", noted for a future need.

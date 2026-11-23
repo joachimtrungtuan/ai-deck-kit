@@ -114,8 +114,9 @@ test("an upgrade finds a stale block left in the kit folder, reports it without 
   const kit = join(root, "slides");
   mkdirSync(kit);
   writeFileSync(join(kit, "AGENTS.md"), `# Kit notes\n\n${LEGACY_START}\nold block\n${LEGACY_END}\n`);
+  writeFileSync(join(kit, "GEMINI.md"), `# Gemini\n\n${LEGACY_START}\nold block\n${LEGACY_END}\n`);
 
-  assert.deepEqual(findStaleProjectAgentRules(kit), ["AGENTS.md"]);
+  assert.deepEqual(findStaleProjectAgentRules(kit), ["AGENTS.md", "GEMINI.md"]);
 
   // Non-interactive: report only, nothing is removed.
   offerProjectAgentRules(kit, "engine", false);
@@ -123,9 +124,10 @@ test("an upgrade finds a stale block left in the kit folder, reports it without 
   assert.match(readFileSync(join(root, "AGENTS.md"), "utf8"), new RegExp(escapeRegExp(MARKER_START)));
 
   const removed = removeProjectAgentRules(kit);
-  assert.deepEqual(removed, ["../AGENTS.md", "AGENTS.md"]);
+  assert.deepEqual(removed, ["../AGENTS.md", "AGENTS.md", "GEMINI.md"]);
   assert.match(readFileSync(join(root, "AGENTS.md"), "utf8"), /^# Governance\n$/);
   assert.match(readFileSync(join(kit, "AGENTS.md"), "utf8"), /^# Kit notes\n$/);
+  assert.match(readFileSync(join(kit, "GEMINI.md"), "utf8"), /^# Gemini\n$/);
 });
 
 test("removeProjectAgentRules strips the current markers too", () => {
@@ -135,6 +137,46 @@ test("removeProjectAgentRules strips the current markers too", () => {
   assert.deepEqual(removeProjectAgentRules(root), ["AGENTS.md", "CLAUDE.md"]);
   assert.equal(readFileSync(join(root, "AGENTS.md"), "utf8"), "# AI agent guidance\n");
   assert.equal(readFileSync(join(root, "CLAUDE.md"), "utf8"), "# Claude Code guidance\n");
+});
+
+test("the nearest ancestor with rules files wins over the git root", () => {
+  const root = gitRepo();
+  const kit = join(root, "apps", "site");
+  mkdirSync(kit, { recursive: true });
+  writeFileSync(join(root, "AGENTS.md"), "# Repo root rules\n");
+  writeFileSync(join(root, "apps", "AGENTS.md"), "# App-level rules\n");
+
+  ensureProjectAgentRules(kit, "engine", true);
+
+  // Paths are relative to the governance root, where the block is read: from apps/, the kit is site/.
+  assert.match(readFileSync(join(root, "apps", "AGENTS.md"), "utf8"), /site\/engine\/\*\*/);
+  assert.doesNotMatch(readFileSync(join(root, "apps", "AGENTS.md"), "utf8"), /apps\/site\//);
+  assert.equal(readFileSync(join(root, "AGENTS.md"), "utf8"), "# Repo root rules\n");
+});
+
+test("a .git file (a linked worktree) bounds the walk just like a .git directory", () => {
+  const root = mkdtempSync(join(tmpdir(), "aideck-agent-rules-"));
+  writeFileSync(join(root, ".git"), "gitdir: /somewhere/else/worktrees/site\n");
+  const kit = join(root, "slides");
+  mkdirSync(kit);
+
+  // No rules file anywhere, so the git root itself is the governance root — one level up, not higher.
+  ensureProjectAgentRules(kit, "engine", true);
+  assert.match(readFileSync(join(root, "AGENTS.md"), "utf8"), /slides\/engine\/\*\*/);
+});
+
+test("a GEMINI.md kept inside the kit folder is refreshed when the governance root is above it", () => {
+  const root = gitRepo();
+  writeFileSync(join(root, "AGENTS.md"), "# Governance\n");
+  const kit = join(root, "slides");
+  mkdirSync(kit);
+  writeFileSync(join(kit, "GEMINI.md"), "# Gemini guidance\n");
+
+  ensureProjectAgentRules(kit, "engine", true);
+
+  assert.match(readFileSync(join(kit, "GEMINI.md"), "utf8"), new RegExp(escapeRegExp(MARKER_START)));
+  assert.match(readFileSync(join(kit, "GEMINI.md"), "utf8"), /# Gemini guidance/);
+  assert.equal(existsSync(join(root, "GEMINI.md")), false);
 });
 
 function gitRepo(): string {
