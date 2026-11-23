@@ -33,6 +33,10 @@ export function useCenterActiveSlideInList(navRef: { current: HTMLElement | null
     // later animation cancels it).
     const baseTop = appliedTop;
     document.fonts.ready.then(() => {
+      // The mismatch check also skips after a later smooth scroll that the
+      // browser clamped (baseTop is the pre-clamp target there) — fine, the
+      // re-check is only armed on the first run, which always scrolls
+      // instantly, so baseTop is the real clamped position.
       if (navRef.current !== nav || Math.abs(nav.scrollTop - baseTop) > 1) return;
       const currentRow = nav.querySelector<HTMLElement>(".is-active");
       if (!currentRow) return;
