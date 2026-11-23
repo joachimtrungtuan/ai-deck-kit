@@ -57,7 +57,7 @@ The system divides into ten modules. Each owns a distinct set of CLI commands, s
 | Presentation | Deck and slide lifecycle; `new`, `slide add/remove/move`, `anim`, `transition`, `validate`, `remove deck`; `presentation-crafting` skill | partial | [presentation](modules/presentation-module-prd.md) |
 | Template Management | `.template` bundles; `template new/validate/list/version`, `deck status/retemplate`, `remove template`; `presentation-template-creation` skill | partial | [template-management](modules/template-management-module-prd.md) |
 | Generation | Outline-first scaffolding; `gen scaffold` | partial | [generation](modules/generation-module-prd.md) |
-| Preview | Shared React preview runtime; `serve` | partial | [preview](modules/preview-module-prd.md) |
+| Preview | Shared React preview runtime; `serve` | shipped | [preview](modules/preview-module-prd.md) |
 | Presenter | Presenter and audience windows; `present` | shipped | [presenter](modules/presenter-module-prd.md) |
 | Export & Package | HTML/PDF export and zip sharing; `export`, `pack`, `unpack` | partial | [export-package](modules/export-package-module-prd.md) |
 | Annotation | Speaker Notes, Design Notes, Review Questions in `content.md`; validation | shipped | [annotation](modules/annotation-module-prd.md) |

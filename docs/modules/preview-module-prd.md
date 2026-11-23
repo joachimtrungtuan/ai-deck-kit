@@ -1,7 +1,7 @@
 ---
 module: "preview"
 surface: ["cli", "runtime"]
-status: "partial"
+status: "shipped"
 version: "0.2.0"
 depends_on: ["design-primitives"]
 ---
@@ -48,8 +48,8 @@ Serves one shared React preview app for the installed-template gallery, a select
 - [x] Bare serve presents a dedicated template-gallery page; selecting a card opens the template viewer.
 - [x] Deck and template review share the same fixed-canvas viewer, with a viewport-height stage and independently scrolling slide list.
 - [x] Live preview keyboard navigation works from both the shell and the slide iframe, matching export navigation keys while preserving native INPUT, SELECT, and Agentation interactions.
-- [ ] The slide list keeps the active slide findable. On every active-slide change, including the first render after a reload, an active row that is not fully visible scrolls to the vertical center of the list. The first render jumps instantly, later changes scroll smoothly (instant under `prefers-reduced-motion`), and rows that are already visible stay put. Scrolling the list by hand is never undone until the next slide change.
-- [ ] Long deck titles never overflow the sidebar. The title clamps to two lines with an ellipsis, and a "Show more" / "Show less" toggle appears only when the title is actually truncated. The header and slide list share one viewport height, so expanding the title shrinks the list instead of scrolling the page. The expanded state is not persisted, so each load starts truncated.
+- [x] The slide list keeps the active slide findable. On every active-slide change, including the first render after a reload, an active row that is not fully visible scrolls to the vertical center of the list. The first render jumps instantly, later changes scroll smoothly (instant under `prefers-reduced-motion`), and rows that are already visible stay put. Scrolling the list by hand is never undone until the next slide change.
+- [x] Long deck titles never overflow the sidebar. The title clamps to two lines with an ellipsis, and a "Show more" / "Show less" toggle appears only when the title is actually truncated. The header and slide list share one viewport height, so expanding the title shrinks the list instead of scrolling the page. The expanded state is not persisted, so each load starts truncated.
 - [x] Preview loads deck.json + content.md + embedded template without external network calls (only same-origin dev-server requests).
 - [x] Slides render correctly with blocks, text and images; speaker notes are shown in the presenter view (see presenter PRD).
 - [x] Morph transitions (same anchor id on consecutive slides) animate smoothly.
