@@ -10,6 +10,8 @@ Guidance for Claude Code in this repository. This file is the **source of truth*
 
 > **Status.** Engine 1.5.2 released 2026-11-16 (see `docs/project-changelog.md`). The two-root split, the `.deck` bundle format, the `aideck` CLI, the primitives layer, the shared preview/export runtime, and the installer are implemented; per-module status is in `docs/modules/README.md`. Tagged releases publish through GitHub Actions (see Releases); a registry-backed clean install remains unverified. Vision, architecture, and per-module PRDs live in `docs/`; read `docs/project-overview-pdr.md` + `docs/system-architecture.md` before structural work. **This repository develops the engine — decks and templates are authored in other projects that install the kit** (`npx github:joachimtrungtuan/ai-deck-kit init --here`; see `README.md`).
 
+> **Constitution.** The kit's rules live in `engine/CONSTITUTION.md` — read it before any AI Deck Kit action. `aideck verify` findings cite the article they enforce.
+
 ## Structure
 
 > `engine/` is the upgradable engine root; `decks/` + project-root `templates/` are gitignored user data. `ai-deck-kit.json` is the root pointer. Each deck is a `{slug}.deck/` bundle holding `deck.json`, `content.md`, `assets/`, and a pinned `template/` snapshot.
