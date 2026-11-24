@@ -52,7 +52,7 @@ The system divides into ten modules. Each owns a distinct set of CLI commands, s
 
 | Module | Owns | Status | PRD |
 |---|---|---|---|
-| Core Orchestration | Workspace resolution; `init`, `upgrade`, `doctor`, `verify`, `config`, `list`, `link`/`unlink`, `skills wire`/`unwire`, `guidance status`/`sync` | partial | [core-orchestration](modules/core-orchestration-module-prd.md) |
+| Core Orchestration | Workspace resolution; `init`, `upgrade`, `doctor`, `verify`, `config`, `list`, `link`/`unlink`, `skills wire`/`unwire`, `guidance status`/`sync` | shipped | [core-orchestration](modules/core-orchestration-module-prd.md) |
 | Design Primitives | Block, motion and token catalogs; `blocks`, `motion`, `tokens` | partial | [design-primitives](modules/design-primitives-module-prd.md) |
 | Presentation | Deck and slide lifecycle; `new`, `slide add/remove/move`, `anim`, `transition`, `validate`, `remove deck`; `presentation-crafting` skill | partial | [presentation](modules/presentation-module-prd.md) |
 | Template Management | `.template` bundles; `template new/validate/list/version`, `deck status/retemplate`, `remove template`; `presentation-template-creation` skill | partial | [template-management](modules/template-management-module-prd.md) |
