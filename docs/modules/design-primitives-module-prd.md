@@ -39,7 +39,7 @@ Defines the shared building-block vocabulary (blocks, motion, tokens) that all t
 - [ ] Data blocks (chart, table, stat) carry structured fields; the validator checks catalog membership and required fields. (Block checks exist only in the v1 content rules; `blocks:` on schema 2.x/3.x decks is neither validated nor rendered.)
 - [x] Matching morph anchors carry a shared view-transition name between adjacent slides in the deck navigator. (Only the first slide-level anchor is named; the browser plays its default cross-fade, not a custom tween.)
 - [ ] On schema 2.x/3.x decks the validator checks `layoutVariant`/`backgroundVariant` membership against the template manifest, as it does on 1.x.
-- [ ] `aideck verify` flags SVG assets that embed font data or depend on fonts the template does not declare. Diagrams go through the diagram IR; a handcrafted SVG is a recorded override.
+- [x] `aideck verify` flags SVG assets that embed font data or depend on fonts the template does not declare. Diagrams go through the diagram IR; a handcrafted SVG is a recorded override.
 - [x] Token contract is exposed for template customization (no template-specific values baked in).
 - [x] Storybook builds and presents a default story for each v1 block plus the morph-pair demo.
 

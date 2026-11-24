@@ -46,9 +46,9 @@ Authors and versions template sets (`.template` bundles), and keeps decks in a k
 - [x] `remove template --reassign` re-templates affected decks before deleting; without it, the delete is refused.
 - [ ] Shipped template manifests target `contentSchemaVersion` 3.2.0, matching the engine. (Today they declare 3.1.0.)
 - [ ] The published `deck-manifest.schema.json` lists `template.origin` as an optional field. (`aideck new` writes it, but the schema does not declare it.)
-- [ ] A slide that no current option fits follows the escalation ladder, in order: reuse an existing slide type and variant; make an existing layout more versatile; add a variant; add a new slide type. Each step is taken only after the previous one is shown not to fit.
-- [ ] Every added variant or slide type records its rationale in the template manifest: what it is for and why existing options do not fit.
-- [ ] `aideck verify` warns when a variant or slide type has no recorded rationale, when one is used by a single slide only, and when a template file changed without a `templateVersion` bump.
+- [x] A slide that no current option fits follows the escalation ladder, in order: reuse an existing slide type and variant; make an existing layout more versatile; add a variant; add a new slide type. Each step is taken only after the previous one is shown not to fit.
+- [x] Every added variant or slide type records its rationale in the template manifest: what it is for and why existing options do not fit.
+- [x] `aideck verify` warns when a variant or slide type has no recorded rationale, when one is used by a single slide only, and when a template file changed without a `templateVersion` bump.
 
 ## 8. Risks & Mitigations
 - **Template not portable:** embed snapshot at deck-creation time. Mitigation: aideck new always embeds resolved template.
