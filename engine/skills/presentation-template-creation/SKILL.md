@@ -5,6 +5,10 @@ description: Author or evolve presentation template sets for the browser present
 
 # Presentation Template Creation
 
+## Step 0 — Read the constitution
+
+Read `engine/CONSTITUTION.md` before any kit action. Its numbered articles are the rules this skill operates under; `aideck verify` findings cite the article they enforce.
+
 Author complete, versioned template sets that the `presentation-crafting` skill consumes when building decks. A template set is a full visual system: design tokens, React layouts for every slide type in its declared catalog, animation presets, icon policy, and a validated manifest.
 
 ## Workspace Boundary (read before any edit)

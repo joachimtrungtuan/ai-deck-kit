@@ -5,6 +5,10 @@ description: Create polished .deck bundles, standalone HTML exports, and Preview
 
 # Presentation Crafting
 
+## Step 0 — Read the constitution
+
+Read `engine/CONSTITUTION.md` before any kit action. Its numbered articles are the rules this skill operates under; `aideck verify` findings cite the article they enforce.
+
 Create polished browser presentations through a controlled content-first workflow. This skill is the creative collaboration protocol; `aideck` performs deterministic scaffolding, structural edits, validation, preview, and export.
 
 ## Workspace Boundary (read before any edit)

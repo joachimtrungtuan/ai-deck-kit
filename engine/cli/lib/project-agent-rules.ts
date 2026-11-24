@@ -229,41 +229,21 @@ function toPosix(path: string): string {
 
 function boundaryBlock(engineDirectory: string, kitDirectory: string): string {
   const prefix = kitDirectory ? `${kitDirectory}/` : "";
-  const enginePath = `${prefix}${engineDirectory}/**`;
-  const templatesPath = `${prefix}templates/{name}.template/**`;
-  const decksPath = `${prefix}decks/{slug}.deck/`;
-  // Paths are relative to the governance root, where the block is read: they must reach the kit
-  // from there, so a kit installed in a subfolder is named through its folder prefix.
-  const column = Math.max(enginePath.length, templatesPath.length, decksPath.length, 35) + 2;
-  const row = (path: string, note: string) => (note ? `${path.padEnd(column)}${note}` : path);
+  // The block is a pointer, not a restatement: the constitution is the single rulebook, and the
+  // path reaches it from the governance root, where the block is read.
+  const constitutionPath = `${prefix}${engineDirectory}/CONSTITUTION.md`;
   return [
     MARKER_START,
-    "## AI Deck Kit — where presentation work belongs",
+    "## AI Deck Kit — read the constitution first",
     "",
-    "This project uses AI Deck Kit. Three folders, three owners:",
+    "This project uses AI Deck Kit. Its rules live in one file:",
     "",
-    "```text",
-    row(enginePath, "READ-ONLY. Never write here."),
-    row(templatesPath, "template work goes here, and only here"),
-    row(decksPath, ""),
-    "├── content.md, assets/".padEnd(column) + "agent-owned — deck work happens here",
-    "└── deck.json, template/, .build/".padEnd(column) + "CLI-owned — change through `aideck` commands",
-    "```",
+    `\`${constitutionPath}\``,
     "",
-    `\`${prefix}${engineDirectory}/\` is the toolkit itself. It is gitignored, and \`aideck upgrade\` replaces the whole`,
-    "folder, so an edit there is invisible to git while it exists and gone without warning",
-    "afterwards. Read it freely — catalogs, shipped templates and primitives are reference",
-    "material — but never write into it.",
-    "",
-    "Everything a template needs lives inside its own bundle: layouts, CSS, icon policy, preview",
-    "fixtures (`preview-props.json`), and typefaces (the manifest's `fonts` array). If a task still",
-    "appears to need an engine change — a font the catalog lacks, a new slide-type catalog, a",
-    "runtime capability — **stop, report exactly what is missing, and escalate to the AI Deck Kit",
-    "project.** Finish the rest of the task around the gap; do not work around the boundary.",
-    "",
-    "Run `aideck verify` when you finish an editing pass. It is read-only, and it names what",
-    "reading the workspace will not tell you: an edited engine, a template edited inside a deck's",
-    "frozen `template/` copy, a layout that no longer parses, a file left loose beside the bundles.",
+    "**Read the constitution before any AI Deck Kit action** — before editing decks, templates, or",
+    "anything else the kit owns. It covers CLI-first operations, the write boundary, the template",
+    "escalation ladder, version bumps, and verify-before-handoff. `aideck verify` findings cite the",
+    "article they enforce; resolve the article, resolve the finding.",
     MARKER_END,
   ].join("\n");
 }

@@ -33,10 +33,8 @@ test("a kit in a subfolder writes the block into the governance files above it, 
   const agents = readFileSync(join(root, "AGENTS.md"), "utf8");
   assert.match(agents, /# Project rules\n\nUser text lives here\./);
   assert.match(agents, new RegExp(`${escapeRegExp(MARKER_START)}`));
-  assert.match(agents, /slides\/engine\/\*\* +READ-ONLY/);
-  assert.match(agents, /slides\/templates\/\{name\}\.template\/\*\*/);
-  assert.match(agents, /slides\/decks\/\{slug\}\.deck\//);
-  assert.match(agents, /`slides\/engine\/` is the toolkit itself/);
+  assert.match(agents, /slides\/engine\/CONSTITUTION\.md/);
+  assert.match(agents, /[Rr]ead the constitution before any AI Deck Kit action/);
   assert.equal(existsSync(join(kit, "AGENTS.md")), false);
   assert.equal(existsSync(join(kit, "CLAUDE.md")), false);
 });
@@ -48,8 +46,8 @@ test("a kit at the project root gets unprefixed paths and identical blocks in ev
 
   const agents = readFileSync(join(root, "AGENTS.md"), "utf8");
   const claude = readFileSync(join(root, "CLAUDE.md"), "utf8");
-  assert.match(agents, /engine\/\*\* +READ-ONLY/);
-  assert.match(agents, /templates\/\{name\}\.template\/\*\*/);
+  assert.match(agents, /engine\/CONSTITUTION\.md/);
+  assert.match(agents, /[Rr]ead the constitution before any AI Deck Kit action/);
   assert.equal(blockOf(agents), blockOf(claude));
   assert.doesNotMatch(agents, /slides\//);
 });
@@ -149,7 +147,7 @@ test("the nearest ancestor with rules files wins over the git root", () => {
   ensureProjectAgentRules(kit, "engine", true);
 
   // Paths are relative to the governance root, where the block is read: from apps/, the kit is site/.
-  assert.match(readFileSync(join(root, "apps", "AGENTS.md"), "utf8"), /site\/engine\/\*\*/);
+  assert.match(readFileSync(join(root, "apps", "AGENTS.md"), "utf8"), /site\/engine\/CONSTITUTION\.md/);
   assert.doesNotMatch(readFileSync(join(root, "apps", "AGENTS.md"), "utf8"), /apps\/site\//);
   assert.equal(readFileSync(join(root, "AGENTS.md"), "utf8"), "# Repo root rules\n");
 });
@@ -162,7 +160,7 @@ test("a .git file (a linked worktree) bounds the walk just like a .git directory
 
   // No rules file anywhere, so the git root itself is the governance root — one level up, not higher.
   ensureProjectAgentRules(kit, "engine", true);
-  assert.match(readFileSync(join(root, "AGENTS.md"), "utf8"), /slides\/engine\/\*\*/);
+  assert.match(readFileSync(join(root, "AGENTS.md"), "utf8"), /slides\/engine\/CONSTITUTION\.md/);
 });
 
 test("a GEMINI.md kept inside the kit folder is refreshed when the governance root is above it", () => {
@@ -177,6 +175,22 @@ test("a GEMINI.md kept inside the kit folder is refreshed when the governance ro
   assert.match(readFileSync(join(kit, "GEMINI.md"), "utf8"), new RegExp(escapeRegExp(MARKER_START)));
   assert.match(readFileSync(join(kit, "GEMINI.md"), "utf8"), /# Gemini guidance/);
   assert.equal(existsSync(join(root, "GEMINI.md")), false);
+});
+
+test("the block is a short pointer that names the constitution instead of restating the rules", () => {
+  const root = gitRepo();
+
+  ensureProjectAgentRules(root, "engine", true);
+
+  const agents = readFileSync(join(root, "AGENTS.md"), "utf8");
+  const block = blockOf(agents);
+  // ~10 lines: title, blank lines, the path, the read-first requirement, the citation promise.
+  const lineCount = block.split("\n").length;
+  assert.ok(lineCount <= 14, `pointer block grew to ${lineCount} lines`);
+  assert.match(block, /engine\/CONSTITUTION\.md/);
+  // No restated boundary table — the constitution is the single rulebook.
+  assert.doesNotMatch(block, /READ-ONLY/);
+  assert.doesNotMatch(block, /```/);
 });
 
 function gitRepo(): string {
