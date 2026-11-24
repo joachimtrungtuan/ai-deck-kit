@@ -90,7 +90,7 @@ if (manifest.template?.set) {
   if (!templateManifestPath) {
     errors.push(`deck.json: template.set "${manifest.template.set}" has no template-manifest.json in the deck snapshot, ./templates, or the engine defaults.`);
   } else {
-    templateManifest = readJson(templateManifestPath);
+    templateManifest = withFlatVariants(readJson(templateManifestPath));
     if (templateManifest.name !== manifest.template.set) {
       errors.push(`deck.json: template set mismatch, deck=${manifest.template.set}, embedded=${templateManifest.name ?? "missing"}.`);
     }
@@ -109,8 +109,7 @@ if (manifest.template?.set) {
 const manifestSlides = Array.isArray(manifest.slides) ? manifest.slides : [];
 const manifestIds = new Set(manifestSlides.map((slide) => slide.id));
 if (templateManifest) {
-  const supported = new Set(templateManifest.supportedSlideTypes ?? []);
-  for (const slide of manifestSlides) {
+  const supported = new Set(templateManifest.supportedSlideTypes ?? []);  for (const slide of manifestSlides) {
     if (!supported.has(slide.type)) {
       errors.push(`deck.json: slide "${slide.id}" uses type "${slide.type}" not supported by template "${templateManifest.name}".`);
     }
@@ -278,8 +277,28 @@ console.log(`Deck is valid: ${path.relative(process.cwd(), deckDir)}`);
 // ============================================================================
 // Optional presenter header lines at the top of ### Speaker Notes. Mirrors the grammar in
 // preview-app/src/presenter/speaker-notes-parser.ts (this script runs standalone, so it cannot import it).
-function v2SpeakerNotesHeaderWarnings(block) {
-  const notes = block.match(/^### Speaker Notes[^\n]*\n([\s\S]*?)(?=^### |(?![\s\S]))/m)?.[1] ?? "";
+/**
+ * Escalation-ladder manifest forms (Art. 3 of engine/CONSTITUTION.md): variants and slide types may
+ * be recorded as `{ name, rationale }` records. The rule blocks below compare plain strings, so the
+ * template manifest is flattened at the read boundary — records lose their rationale here, which is
+ * fine: rationale presence is `aideck verify`'s warning, not a content error.
+ */
+function withFlatVariants(templateManifest) {
+  if (!templateManifest || typeof templateManifest !== "object") return templateManifest;
+  const flat = (entries) => (entries ?? []).map((entry) => (typeof entry === "string" ? entry : entry?.name)).filter(Boolean);
+  const flatType = (entry) => (typeof entry === "string" ? entry : entry?.name);
+  const out = { ...templateManifest };
+  if (Array.isArray(templateManifest.supportedSlideTypes)) out.supportedSlideTypes = templateManifest.supportedSlideTypes.map(flatType).filter(Boolean);
+  if (templateManifest.layoutVariants && !Array.isArray(templateManifest.layoutVariants)) {
+    out.layoutVariants = Object.fromEntries(Object.entries(templateManifest.layoutVariants).map(([type, entries]) => [type, flat(entries)]));
+  }
+  if (templateManifest.backgroundVariants && !Array.isArray(templateManifest.backgroundVariants)) {
+    out.backgroundVariants = [...new Set(Object.values(templateManifest.backgroundVariants).flatMap((entries) => flat(entries)))];
+  }
+  return out;
+}
+
+function v2SpeakerNotesHeaderWarnings(block) {  const notes = block.match(/^### Speaker Notes[^\n]*\n([\s\S]*?)(?=^### |(?![\s\S]))/m)?.[1] ?? "";
   const warnings = [];
   let seenHeader = false;
   for (const raw of notes.split(/\r?\n/)) {
