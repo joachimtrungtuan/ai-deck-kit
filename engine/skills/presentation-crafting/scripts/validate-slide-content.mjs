@@ -292,7 +292,10 @@ function withFlatVariants(templateManifest) {
   if (templateManifest.layoutVariants && !Array.isArray(templateManifest.layoutVariants)) {
     out.layoutVariants = Object.fromEntries(Object.entries(templateManifest.layoutVariants).map(([type, entries]) => [type, flat(entries)]));
   }
+  // The keyed background view survives alongside the flat union: v1 checks membership deck-wide,
+  // the 2.x/3.x rules check it per slide type (Art. 3 shapes).
   if (templateManifest.backgroundVariants && !Array.isArray(templateManifest.backgroundVariants)) {
+    out.backgroundVariantsByType = Object.fromEntries(Object.entries(templateManifest.backgroundVariants).map(([type, entries]) => [type, flat(entries)]));
     out.backgroundVariants = [...new Set(Object.values(templateManifest.backgroundVariants).flatMap((entries) => flat(entries)))];
   }
   return out;
@@ -484,6 +487,65 @@ function validateContentV2({ manifest, content, templateManifest, manifestSlides
       contentIds.add(id);
       if (!manifestIds.has(id)) {
         errors.push(`${label}: id "${id}" has no matching entry in deck.json slides[].`);
+      }
+    }
+
+    // Type mismatch: deck.json owns order + type; content.md must agree with it per id.
+    const slideType = metadata.type;
+    if (typeof id === "string" && id && typeof slideType === "string" && slideType) {
+      const deckSlide = manifestSlides.find((slide) => slide.id === id);
+      if (deckSlide && deckSlide.type !== slideType) {
+        errors.push(`${label}: slide type mismatch — deck.json says "${deckSlide.type}", content.md says "${slideType}".`);
+      }
+    }
+
+    // Variant membership against the deck's template snapshot manifest (Art. 3 shapes). A type with
+    // no declared variants accepts none other than absent/"default"; shipped templates gain
+    // declarations as phase-08 housekeeping.
+    if (templateManifest && typeof slideType === "string" && slideType) {
+      const layoutVariant = typeof metadata.layoutVariant === "string" ? metadata.layoutVariant : "";
+      if (layoutVariant && layoutVariant !== "default") {
+        const allowed = (templateManifest.layoutVariants?.[slideType] ?? []).map((entry) => (typeof entry === "string" ? entry : entry?.name)).filter(Boolean);
+        if (!allowed.includes(layoutVariant)) {
+          errors.push(`${label}: layoutVariant "${layoutVariant}" is not declared for type "${slideType}".`);
+        }
+      }
+      const backgroundVariant = typeof metadata.backgroundVariant === "string" ? metadata.backgroundVariant : "";
+      if (backgroundVariant && backgroundVariant !== "default") {
+        const keyed = templateManifest.backgroundVariantsByType?.[slideType] ?? [];
+        const legacy = Array.isArray(templateManifest.backgroundVariants) ? templateManifest.backgroundVariants : [];
+        const allowed = (keyed.length ? keyed : legacy).map((entry) => (typeof entry === "string" ? entry : entry?.name)).filter(Boolean);
+        if (!allowed.includes(backgroundVariant)) {
+          errors.push(`${label}: backgroundVariant "${backgroundVariant}" is not declared by template "${templateManifest.name}".`);
+        }
+      }
+    }
+
+    // blocks[] on 2.x/3.x: catalog membership + required fields. Validation only — rendering of
+    // blocks on these schemas is not wired (recorded as an open design-primitives criterion), so a
+    // shape error here must not assume a renderer will see it. blockCatalog itself is a required
+    // deck.json field on these schemas, so it cannot be absent here.
+    if (metadata.blocks !== undefined) {
+      if (!Array.isArray(metadata.blocks)) {
+        errors.push(`${label}: "blocks" must be a list of block objects.`);
+      } else {
+        for (const [blockIndex, blockEntry] of metadata.blocks.entries()) {
+          if (!blockEntry || typeof blockEntry !== "object" || Array.isArray(blockEntry)) {
+            errors.push(`${label}: blocks[${blockIndex}] must be an object with a "type".`);
+            continue;
+          }
+          const blockType = blockEntry.type;
+          if (typeof blockType !== "string" || !blockCatalogV1.has(blockType)) {
+            errors.push(`${label}: block type "${blockType ?? "missing"}" is not in block-catalog v1.`);
+            continue;
+          }
+          const data = blockEntry.data && typeof blockEntry.data === "object" && !Array.isArray(blockEntry.data) ? blockEntry.data : {};
+          for (const field of requiredBlockFields(blockType)) {
+            if (blockEntry[field] === undefined && data[field] === undefined) {
+              errors.push(`${label}: ${blockType} block is missing required field "${field}".`);
+            }
+          }
+        }
       }
     }
 
