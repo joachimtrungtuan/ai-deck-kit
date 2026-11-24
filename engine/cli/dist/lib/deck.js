@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { isAbsolute, join, resolve } from "node:path";
 import { copyTree, readJson, writeJson, writeText } from "./fs.js";
 import { writeDeckSchemaGuidance } from "./schema-guidance.js";
-import { resolveTemplate } from "./templates.js";
+import { resolveTemplate, slideTypeNames } from "./templates.js";
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export function deckPath(workspace, slugOrPath) {
     if (!isAbsolute(slugOrPath) && slugOrPath.endsWith(".deck") && !slugOrPath.includes("/"))
@@ -37,7 +37,8 @@ export function createDeck(workspace, slug, templateName, title = titleFromSlug(
     const template = resolveTemplate(workspace, templateName);
     mkdirSync(join(root, "assets"), { recursive: true });
     copyTree(template.root, join(root, "template"));
-    const firstType = template.manifest.supportedSlideTypes.includes("title") ? "title" : template.manifest.supportedSlideTypes[0];
+    const typeNames = slideTypeNames(template.manifest);
+    const firstType = typeNames.includes("title") ? "title" : typeNames[0];
     if (!firstType)
         throw new Error(`Template "${templateName}" declares no supported slide types.`);
     const defaultTransition = template.manifest.defaultTransition ?? "none";

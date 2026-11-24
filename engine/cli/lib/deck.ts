@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { isAbsolute, join, resolve } from "node:path";
 import { copyTree, readJson, writeJson, writeText } from "./fs.ts";
 import { writeDeckSchemaGuidance } from "./schema-guidance.ts";
-import { resolveTemplate } from "./templates.ts";
+import { resolveTemplate, slideTypeNames } from "./templates.ts";
 import type { DeckManifest, DeckSlide, Workspace } from "./types.ts";
 
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -38,7 +38,8 @@ export function createDeck(workspace: Workspace, slug: string, templateName: str
   const template = resolveTemplate(workspace, templateName);
   mkdirSync(join(root, "assets"), { recursive: true });
   copyTree(template.root, join(root, "template"));
-  const firstType = template.manifest.supportedSlideTypes.includes("title") ? "title" : template.manifest.supportedSlideTypes[0];
+  const typeNames = slideTypeNames(template.manifest);
+  const firstType = typeNames.includes("title") ? "title" : typeNames[0];
   if (!firstType) throw new Error(`Template "${templateName}" declares no supported slide types.`);
   const defaultTransition = template.manifest.defaultTransition ?? "none";
   const firstSlide: DeckSlide = { id: "slide-01", type: firstType, file: "content.md#slide-01", animation: template.manifest.defaultAnimation, transition: defaultTransition };

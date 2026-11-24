@@ -1,5 +1,6 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync } from "node:fs";
-import { join, relative, resolve } from "node:path";
+import { createHash } from "node:crypto";
+import { join, relative, resolve, sep } from "node:path";
 import { readJson, writeJson, writeText } from "./fs.ts";
 import { fontCatalogNames, unknownFontFamilies } from "./font-catalog.ts";
 import { writeTemplateSchemaGuidance } from "./schema-guidance.ts";
@@ -7,6 +8,10 @@ import type { Workspace } from "./types.ts";
 
 /** Where a template bundle came from. Project templates are the user's and always win. */
 export type TemplateOrigin = "project" | "shipped";
+
+/** A variant or slide type may be recorded as a plain name (the 1.x form) or with its ladder rationale. */
+export type TemplateVariant = { name: string; rationale?: string };
+export type VariantEntry = string | TemplateVariant;
 
 export type ResolvedTemplate = { root: string; manifest: TemplateManifest; origin: TemplateOrigin };
 
@@ -26,10 +31,25 @@ export type TemplateManifest = {
   supportedAnimations: string[];
   defaultTransition?: string;
   fonts?: string[];
-  supportedSlideTypes: string[];
-  layoutVariants?: Record<string, string[]>;
-  backgroundVariants?: string[];
+  supportedSlideTypes: VariantEntry[];
+  layoutVariants?: Record<string, VariantEntry[]>;
+  backgroundVariants?: VariantEntry[] | Record<string, VariantEntry[]>;
+  /**
+   * Hash of the bundle contents at the last recorded templateVersion. verify recomputes it and warns
+   * on a mismatch — the only way an unbumped edit is detectable at all. Absent on manifests that
+   * predate the field; `aideck template rehash` records it, `template version --bump` refreshes it.
+   */
+  contentHash?: string;
   [key: string]: unknown;
+}
+
+export function variantName(entry: VariantEntry): string {
+  return typeof entry === "string" ? entry : entry.name;
+}
+
+/** Slide-type names, accepting both the plain-string and the `{ name, rationale }` forms. */
+export function slideTypeNames(manifest: TemplateManifest): string[] {
+  return (manifest.supportedSlideTypes ?? []).map(variantName);
 };
 
 /**
@@ -113,7 +133,7 @@ export function validateTemplateBundle(root: string, manifest = readJson<Templat
   else {
     const rawIndex = readJson<Record<string, { component?: string; source?: string }> & { layouts?: Record<string, { component?: string; source?: string }> }>(layoutIndexPath);
     const layouts = rawIndex.layouts ?? rawIndex;
-    for (const type of manifest.supportedSlideTypes ?? []) {
+    for (const type of slideTypeNames(manifest)) {
       const layout = layouts[type];
       if (!layout?.component || !layout?.source) {
         errors.push(`Missing layout index entry for supported slide type: ${type}`);
@@ -193,27 +213,54 @@ export function validateTemplateManifest(manifest: TemplateManifest): string[] {
     }
   }
   if (!Array.isArray(manifest.supportedSlideTypes) || manifest.supportedSlideTypes.length === 0) errors.push("supportedSlideTypes must include at least one slide type.");
+  else if (manifest.supportedSlideTypes.some((entry) => !isValidVariantEntry(entry))) errors.push("supportedSlideTypes entries must be a name string or { name, rationale }.");
+  else if (new Set(slideTypeNames(manifest)).size !== manifest.supportedSlideTypes.length) errors.push("supportedSlideTypes must not contain duplicates.");
   if (manifest.supportedAnimations !== undefined && (!Array.isArray(manifest.supportedAnimations) || manifest.supportedAnimations.length === 0)) errors.push("supportedAnimations must include at least one animation.");
+  const variantEntryError = (where: string, variants: VariantEntry[] | undefined): boolean => {
+    if (!Array.isArray(variants) || variants.length === 0) {
+      errors.push(`${where} must include at least one variant.`);
+      return false;
+    }
+    if (variants.some((entry) => !isValidVariantEntry(entry))) {
+      errors.push(`${where} entries must be a name string or { name, rationale }.`);
+      return false;
+    }
+    if (new Set(variants.map(variantName)).size !== variants.length) errors.push(`${where} must not contain duplicates.`);
+    return true;
+  };
   if (manifest.layoutVariants !== undefined) {
     if (!manifest.layoutVariants || Array.isArray(manifest.layoutVariants) || typeof manifest.layoutVariants !== "object") {
       errors.push("layoutVariants must be an object keyed by supported slide type.");
     } else {
-      const supported = new Set(manifest.supportedSlideTypes ?? []);
-      for (const type of supported) {
-        const variants = manifest.layoutVariants[type];
-        if (!Array.isArray(variants) || variants.length === 0) errors.push(`layoutVariants.${type} must include at least one variant.`);
-        else if (new Set(variants).size !== variants.length) errors.push(`layoutVariants.${type} must not contain duplicates.`);
-      }
+      const supported = new Set(slideTypeNames(manifest));
+      for (const type of supported) variantEntryError(`layoutVariants.${type}`, manifest.layoutVariants[type]);
       for (const type of Object.keys(manifest.layoutVariants)) {
         if (!supported.has(type)) errors.push(`layoutVariants declares unsupported slide type: ${type}`);
       }
     }
   }
   if (manifest.backgroundVariants !== undefined) {
-    if (!Array.isArray(manifest.backgroundVariants) || manifest.backgroundVariants.length === 0) errors.push("backgroundVariants must include at least one variant.");
-    else if (new Set(manifest.backgroundVariants).size !== manifest.backgroundVariants.length) errors.push("backgroundVariants must not contain duplicates.");
+    // Keyed by slide type (the escalation-ladder form) or, as 1.x bundles declared it, one list for the deck.
+    if (Array.isArray(manifest.backgroundVariants)) variantEntryError("backgroundVariants", manifest.backgroundVariants);
+    else if (!manifest.backgroundVariants || typeof manifest.backgroundVariants !== "object") errors.push("backgroundVariants must be an object keyed by supported slide type.");
+    else {
+      const supported = new Set(slideTypeNames(manifest));
+      for (const type of Object.keys(manifest.backgroundVariants)) {
+        if (!supported.has(type)) errors.push(`backgroundVariants declares unsupported slide type: ${type}`);
+        else variantEntryError(`backgroundVariants.${type}`, manifest.backgroundVariants[type]);
+      }
+    }
   }
+  if (manifest.contentHash !== undefined && typeof manifest.contentHash !== "string") errors.push("contentHash must be a string.");
   return errors;
+}
+
+function isValidVariantEntry(entry: unknown): entry is VariantEntry {
+  if (typeof entry === "string") return entry !== "";
+  if (!entry || typeof entry !== "object" || Array.isArray(entry)) return false;
+  const record = entry as { name?: unknown; rationale?: unknown };
+  if (typeof record.name !== "string" || record.name === "") return false;
+  return record.rationale === undefined || typeof record.rationale === "string";
 }
 
 export function createTemplate(workspace: Workspace, name: string): string {
@@ -247,6 +294,8 @@ export function createTemplate(workspace: Workspace, name: string): string {
   // how a new layout gets preview content — never by editing the engine.
   writeJson(join(target, "preview-props.json"), {});
   writeJson(join(target, "layouts", "layout-index.json"), { version: "1.0.0", layouts: {} });
+  // Record the scaffold's fingerprint so the first unbumped edit is already detectable.
+  rehashTemplate(target);
   return target;
 }
 
@@ -288,6 +337,45 @@ export function bumpVersion(version: string, part: string): string {
   values[index] += 1;
   for (let i = index + 1; i < values.length; i += 1) values[i] = 0;
   return values.join(".");
+}
+
+/**
+ * The bundle's content fingerprint: every file hashed in place, plus the manifest itself with its
+ * own contentHash field removed, so the field can be written into the manifest it covers. verify
+ * recomputes this and warns when it differs at an unchanged templateVersion (Art. 4).
+ */
+export function templateContentHash(bundleRoot: string): string {
+  const files: Record<string, string> = {};
+  collectBundleHashes(bundleRoot, bundleRoot, files);
+  const manifestPath = join(bundleRoot, "template-manifest.json");
+  let manifestPart = "";
+  if (existsSync(manifestPath)) {
+    const { contentHash: _ignored, ...rest } = readJson<TemplateManifest>(manifestPath) as TemplateManifest & { contentHash?: string };
+    manifestPart = JSON.stringify(Object.keys(rest).sort().map((key) => [key, rest[key]]));
+  }
+  const hash = createHash("sha256");
+  hash.update(manifestPart);
+  for (const key of Object.keys(files).sort()) hash.update(`${key}:${files[key]}\n`);
+  return hash.digest("hex");
+}
+
+/** Recompute and record a bundle's contentHash. Returns the recorded value. */
+export function rehashTemplate(bundleRoot: string): string {
+  const manifestPath = join(bundleRoot, "template-manifest.json");
+  const manifest = readJson<TemplateManifest>(manifestPath);
+  manifest.contentHash = templateContentHash(bundleRoot);
+  writeJson(manifestPath, manifest);
+  return manifest.contentHash;
+}
+
+function collectBundleHashes(root: string, directory: string, files: Record<string, string>): void {
+  for (const entry of readdirSync(directory, { withFileTypes: true })) {
+    const path = join(directory, entry.name);
+    if (entry.isDirectory()) collectBundleHashes(root, path, files);
+    // The manifest is covered by its contentHash-stripped serialization (manifestPart); hashing its
+    // bytes too would make the recorded hash chase itself — writing the hash changes the file.
+    else if (entry.isFile() && entry.name !== "template-manifest.json") files[relative(root, path).split(sep).join("/")] = createHash("sha256").update(readFileSync(path)).digest("hex");
+  }
 }
 
 function assertTemplateName(name: string): void {
