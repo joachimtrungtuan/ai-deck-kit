@@ -109,7 +109,8 @@ if (manifest.template?.set) {
 const manifestSlides = Array.isArray(manifest.slides) ? manifest.slides : [];
 const manifestIds = new Set(manifestSlides.map((slide) => slide.id));
 if (templateManifest) {
-  const supported = new Set(templateManifest.supportedSlideTypes ?? []);  for (const slide of manifestSlides) {
+  const supported = new Set(templateManifest.supportedSlideTypes ?? []);
+  for (const slide of manifestSlides) {
     if (!supported.has(slide.type)) {
       errors.push(`deck.json: slide "${slide.id}" uses type "${slide.type}" not supported by template "${templateManifest.name}".`);
     }
@@ -301,7 +302,8 @@ function withFlatVariants(templateManifest) {
   return out;
 }
 
-function v2SpeakerNotesHeaderWarnings(block) {  const notes = block.match(/^### Speaker Notes[^\n]*\n([\s\S]*?)(?=^### |(?![\s\S]))/m)?.[1] ?? "";
+function v2SpeakerNotesHeaderWarnings(block) {
+  const notes = block.match(/^### Speaker Notes[^\n]*\n([\s\S]*?)(?=^### |(?![\s\S]))/m)?.[1] ?? "";
   const warnings = [];
   let seenHeader = false;
   for (const raw of notes.split(/\r?\n/)) {
