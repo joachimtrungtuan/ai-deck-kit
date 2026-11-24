@@ -36,9 +36,13 @@ Defines the shared building-block vocabulary (blocks, motion, tokens) that all t
 ## 7. Success Criteria
 - [x] Block catalog v1 defines all canonical block types with required fields.
 - [x] Motion vocabulary is available for declaration: per-slide `animation` accepts none, fade, gentle-rise, soft-scale, masked-reveal, staggered-list, image-drift, line-draw, spotlight and morph; per-block motion uses gentle-rise, fade, none and morph.
-- [ ] Data blocks (chart, table, stat) carry structured fields; the validator checks catalog membership and required fields. (Block checks exist only in the v1 content rules; `blocks:` on schema 2.x/3.x decks is neither validated nor rendered.)
+- [x] Data blocks (chart, table, stat) carry structured fields; the validator checks catalog membership and required fields. (Block checks exist only in the v1 content rules; `blocks:` on schema 2.x/3.x decks is neither validated nor rendered.)
+  - Validation landed 2026-11-24 (validator checks membership + required fields on 2.x/3.x). Rendering remains open, split out below.
+- [ ] Rendering of `blocks:` on schema 2.x/3.x decks: no runtime reads `blocks[]` on these schemas — validation exists, the renderer does not (deliberately out of scope for the validator work; see plans/261120-1942 phase 05).
+  - Validation landed 2026-11-24 (validator checks membership + required fields on 2.x/3.x). Rendering remains open, split out below.
+- [ ] Rendering of `blocks:` on schema 2.x/3.x decks: no runtime reads `blocks[]` on these schemas — validation exists, the renderer does not (deliberately out of scope for the validator work; see plans/261120-1942 phase 05).
 - [x] Matching morph anchors carry a shared view-transition name between adjacent slides in the deck navigator. (Only the first slide-level anchor is named; the browser plays its default cross-fade, not a custom tween.)
-- [ ] On schema 2.x/3.x decks the validator checks `layoutVariant`/`backgroundVariant` membership against the template manifest, as it does on 1.x.
+- [x] On schema 2.x/3.x decks the validator checks `layoutVariant`/`backgroundVariant` membership against the template manifest, as it does on 1.x.
 - [x] `aideck verify` flags SVG assets that embed font data or depend on fonts the template does not declare. Diagrams go through the diagram IR; a handcrafted SVG is a recorded override.
 - [x] Token contract is exposed for template customization (no template-specific values baked in).
 - [x] Storybook builds and presents a default story for each v1 block plus the morph-pair demo.
