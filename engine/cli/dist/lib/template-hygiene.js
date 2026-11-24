@@ -32,6 +32,12 @@ function missingRationaleWarnings(templateName, manifest) {
             warnings.push(`templates/${templateName}.template: slide type "${entry.name}" has no recorded rationale — write down what it is for and why the existing types do not fit (Art. 3)`);
         }
     }
+    // The 1.x list form has no slide-type axis; a record entry there still owes a rationale.
+    for (const entry of (Array.isArray(manifest.backgroundVariants) ? manifest.backgroundVariants : []) ?? []) {
+        if (typeof entry !== "string" && !entry.rationale) {
+            warnings.push(`templates/${templateName}.template: background variant "${entry.name}" has no recorded rationale — write down why the existing options do not fit (Art. 3)`);
+        }
+    }
     for (const [kind, variants] of Object.entries({ layoutVariants: manifest.layoutVariants, backgroundVariants: keyedBackgroundVariants(manifest) })) {
         for (const [type, entries] of Object.entries(variants ?? {})) {
             for (const entry of entries ?? []) {
@@ -108,7 +114,14 @@ function usageWarnings(workspace, templateName, bundleRoot, manifest) {
                 warnings.push(`templates/${templateName}.template: layout variant "${name}" on type "${type}" is used by ${count === 1 ? "a single slide" : "no slides"} — a variant earns its place through reuse (Art. 3)`);
         }
     }
-    for (const name of new Set(Object.values(backgrounds ?? {}).flat().map(variantName))) {
+    // Both background forms count: the phase-4 keyed records and the 1.x deck-wide list.
+    const backgroundNames = new Set([
+        ...Object.values(backgrounds ?? {}).flat().map(variantName),
+        ...(Array.isArray(manifest.backgroundVariants) ? manifest.backgroundVariants.map(variantName) : []),
+    ]);
+    for (const name of backgroundNames) {
+        if (!name)
+            continue;
         const count = usage.get(`background:${name}`) ?? 0;
         if (count <= 1)
             warnings.push(`templates/${templateName}.template: background variant "${name}" is used by ${count === 1 ? "a single slide" : "no slides"} — a variant earns its place through reuse (Art. 3)`);
@@ -169,7 +182,8 @@ export function svgAssetWarnings(deckRoot, templateManifest) {
         // A font-family inside an @font-face rule is a definition, not a use; the embed above is the finding.
         const usageText = svg.replace(/<style[\s\S]*?<\/style>/gi, "");
         for (const family of usageText.matchAll(/font-family\s*[:=]\s*["']?([^;"'>]+)/gi)) {
-            const name = family[1].trim();
+            // A CSS stack names one family after another; only the first is the one being asked for.
+            const name = family[1].split(",")[0].trim();
             if (!name || name.startsWith("var("))
                 continue;
             if (declared.size && !declared.has(familyKey(name))) {

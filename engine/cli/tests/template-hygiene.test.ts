@@ -200,3 +200,33 @@ test("a deck whose template declares no fonts gets the font-data flag but not th
 
   assert.deepEqual(svgAssetWarnings(deckRoot, manifest({})), []);
 });
+
+test("a CSS font stack is read as its first family, not one hyphenated blob", () => {
+  const workspace = fixtureWorkspace();
+  const deckRoot = join(workspace.decksRoot, "talk.deck");
+  mkdirSync(join(deckRoot, "assets"), { recursive: true });
+  writeFileSync(join(deckRoot, "assets", "stack.svg"), '<svg xmlns="http://www.w3.org/2000/svg"><text font-family="JetBrains Mono, sans-serif">hi</text></svg>\n');
+
+  assert.deepEqual(svgAssetWarnings(deckRoot, manifest({ fonts: ["jetbrains-mono"] })), []);
+});
+
+test("a 1.x list-form backgroundVariants is covered by the single-use warning", () => {
+  const workspace = fixtureWorkspace();
+  writeBundle(workspace, manifest({ backgroundVariants: [{ name: "ink", rationale: "drama" }] }));
+  writeDeck(workspace, "talk", "sample", [{ type: "title", backgroundVariant: "ink" }]);
+
+  const warnings = templateHygieneWarnings(workspace, "sample");
+  // The slide type itself is single-use too in a one-slide deck; the list-form variant must also appear.
+  assert.equal(warnings.length, 2);
+  assert.match(warnings.find((warning) => warning.includes("background variant"))!, /background variant "ink" is used by a single slide/);
+});
+
+test("machine litter (.DS_Store) does not flip the content fingerprint", () => {
+  const workspace = fixtureWorkspace();
+  const bundleRoot = writeBundle(workspace, manifest());
+  const recorded = rehashTemplate(bundleRoot);
+
+  writeFileSync(join(bundleRoot, ".DS_Store"), "litter");
+  assert.equal(templateContentHash(bundleRoot), recorded);
+  assert.deepEqual(templateHygieneWarnings(workspace, "sample"), []);
+});

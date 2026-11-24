@@ -218,7 +218,10 @@ export function validateTemplateManifest(manifest) {
         }
     }
     if (manifest.backgroundVariants !== undefined) {
-        // Keyed by slide type (the escalation-ladder form) or, as 1.x bundles declared it, one list for the deck.
+        // Keyed by slide type (the escalation-ladder form) or, as 1.x bundles declared it, one list for
+        // the deck. Unlike layoutVariants, the keyed form is sparse by design: a type that accepts no
+        // background variant simply omits its key, and verify's membership check then allows only
+        // absent/"default" on that type's slides.
         if (Array.isArray(manifest.backgroundVariants))
             variantEntryError("backgroundVariants", manifest.backgroundVariants);
         else if (!manifest.backgroundVariants || typeof manifest.backgroundVariants !== "object")
@@ -361,7 +364,8 @@ function collectBundleHashes(root, directory, files) {
             collectBundleHashes(root, path, files);
         // The manifest is covered by its contentHash-stripped serialization (manifestPart); hashing its
         // bytes too would make the recorded hash chase itself — writing the hash changes the file.
-        else if (entry.isFile() && entry.name !== "template-manifest.json")
+        // Dotfiles are machine litter (.DS_Store), not authoring, and must not flip the fingerprint.
+        else if (entry.isFile() && !entry.name.startsWith(".") && entry.name !== "template-manifest.json")
             files[relative(root, path).split(sep).join("/")] = createHash("sha256").update(readFileSync(path)).digest("hex");
     }
 }
