@@ -14,6 +14,7 @@ import { deckBundles, deckDrift, describeDrift, snapshotEdits } from "../lib/dec
 import { describeEngineDrift, engineDrift, hasEngineDrift } from "../lib/engine-integrity.js";
 import { previewRuntimeBinary, previewRuntimeReady } from "../lib/engine-dependencies.js";
 import { projectTemplatesRoot, validateTemplateBundle } from "../lib/templates.js";
+import { svgAssetWarnings, templateHygieneWarnings } from "../lib/template-hygiene.js";
 import { templateSourceErrors } from "../lib/template-source-syntax.js";
 /** How many changed files to name before summarising; keeps a bulk edit from flooding the caller. */
 const MAX_LISTED = 20;
@@ -29,7 +30,7 @@ export async function verifyWorkspace(workspace) {
     }
     checkEngine(workspace, errors);
     const version = checkEngineVersion(workspace, errors);
-    const templates = checkTemplates(workspace, errors);
+    const templates = checkTemplates(workspace, errors, notes);
     const decks = deckBundles(workspace);
     await Promise.all(decks.map((bundle) => checkDeck(workspace, bundle, version, errors, notes)));
     checkStrays(workspace, errors);
@@ -43,7 +44,7 @@ export async function verifyCommand(workspace) {
 }
 export function printVerifyReport(report) {
     if (report.notes.length) {
-        console.log("Templates that moved on since a deck was created:");
+        console.log("Notes (warnings, not blockers):");
         report.notes.forEach((note) => console.log(`- ${note}`));
         console.log("");
     }
@@ -84,7 +85,7 @@ function checkEngineVersion(workspace, errors) {
     return version;
 }
 /** Every user-authored bundle must validate. Shipped bundles are engine files and covered above. */
-function checkTemplates(workspace, errors) {
+function checkTemplates(workspace, errors, notes) {
     const root = projectTemplatesRoot(workspace);
     if (!existsSync(root))
         return 0;
@@ -98,6 +99,7 @@ function checkTemplates(workspace, errors) {
         try {
             validateTemplateBundle(bundleRoot).forEach((error) => errors.push(`templates/${bundle.name}: ${error}`));
             templateSourceErrors(bundleRoot, workspace.engineRoot).forEach((error) => errors.push(`templates/${bundle.name}/${error}`));
+            notes.push(...templateHygieneWarnings(workspace, bundle.name.replace(/\.template$/, "")));
         }
         catch (error) {
             errors.push(`templates/${bundle.name}: ${message(error)}`);
@@ -128,6 +130,11 @@ async function checkDeck(workspace, bundle, version, errors, notes) {
         if (manifest.template?.set)
             checkDeckTemplate(workspace, bundle, errors, notes);
         await checkDeckContent(workspace, deckRoot, bundle, errors);
+        const snapshotManifestPath = join(deckRoot, "template", "template-manifest.json");
+        if (existsSync(snapshotManifestPath))
+            notes.push(...svgAssetWarnings(deckRoot, readJson(snapshotManifestPath)));
+        else
+            notes.push(...svgAssetWarnings(deckRoot, undefined));
     }
     catch (error) {
         errors.push(`${bundle}: ${message(error)}`);

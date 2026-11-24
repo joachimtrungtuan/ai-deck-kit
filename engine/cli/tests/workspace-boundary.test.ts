@@ -60,7 +60,8 @@ test("a snapshot version bumped inside the deck is refused, not reported as drif
   recordDeckTemplateVersion(deckRoot, "1.1.0");
 
   const report = await verifyWorkspace(workspace);
-  assert.deepEqual(report.notes, []);
+  // Hygiene notes (single-use title, and so on) are expected here; drift is what must not appear.
+  assert.deepEqual(report.notes.filter((note) => note.includes("template sample is")), []);
   assert.equal(report.errors.length, 1);
   assert.match(report.errors[0], /never inside a deck/);
   assert.match(report.errors[0], /\(Art\. 2\)$/); // write boundary — engine/CONSTITUTION.md
