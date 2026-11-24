@@ -76,12 +76,12 @@ function checkEngine(workspace: Workspace, errors: string[]): void {
   const drift = engineDrift(workspace.engineRoot);
   if (!hasEngineDrift(drift)) return;
   errors.push(
-    [
+    cite(2, [
       "The installed engine has been edited. Upgrading replaces the whole engine folder, so these changes will be lost:",
       ...listed(describeEngineDrift(drift)).map((line) => `    ${line}`),
       "  Template work belongs in templates/, deck work in decks/. If the change genuinely belongs",
       "  in the engine, report it to the AI Deck Kit project instead.",
-    ].join("\n"),
+    ].join("\n")),
   );
 }
 
@@ -165,7 +165,7 @@ function checkDeckTemplate(workspace: Workspace, bundle: string, errors: string[
   // Ahead means the snapshot claims a version the source never published — a template edited inside
   // the deck and bumped there, which the next retemplate silently discards.
   if (drift.state === "ahead") {
-    errors.push(`${bundle}: ${drift.detail}. Templates are edited in templates/${drift.templateName}.template, never inside a deck.`);
+    errors.push(cite(2, `${bundle}: ${drift.detail}. Templates are edited in templates/${drift.templateName}.template, never inside a deck.`));
     return;
   }
   if (drift.state !== "current") {
@@ -175,12 +175,12 @@ function checkDeckTemplate(workspace: Workspace, bundle: string, errors: string[
   const edits = snapshotEdits(workspace, bundle);
   if (!edits.length) return;
   errors.push(
-    [
+    cite(4, [
       `${bundle}: its frozen copy of template "${drift.templateName}" no longer matches the template it came from:`,
       ...listed(edits).map((file) => `    ${bundle}/template/${file}`),
       `  Make the change in templates/${drift.templateName}.template, bump templateVersion, then run`,
       `  "aideck deck retemplate ${drift.slug}". Edits inside a deck's template/ are lost on the next sync.`,
-    ].join("\n"),
+    ].join("\n")),
   );
 }
 
@@ -216,8 +216,13 @@ function checkStrays(workspace: Workspace, errors: string[]): void {
     const strays = readdirSync(root, { withFileTypes: true })
       .filter((entry) => !entry.name.startsWith(".") && !(entry.isDirectory() && entry.name.endsWith(suffix)))
       .map((entry) => entry.name);
-    if (strays.length) errors.push(`${label}/: ${strays.join(", ")} — everything here belongs inside a *${suffix} bundle.`);
+    if (strays.length) errors.push(cite(2, `${label}/: ${strays.join(", ")} — everything here belongs inside a *${suffix} bundle.`));
   }
+}
+
+/** Append the constitution article a finding enforces; readers resolve the article, resolve the finding. */
+function cite(article: number, text: string): string {
+  return `${text} (Art. ${article})`;
 }
 
 function listed(lines: string[]): string[] {

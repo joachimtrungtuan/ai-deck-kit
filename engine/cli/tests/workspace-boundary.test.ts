@@ -19,6 +19,10 @@ import { writeJson } from "../lib/fs.ts";
 import type { TemplateManifest } from "../lib/templates.ts";
 import type { Workspace } from "../lib/types.ts";
 
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
 const ENGINE_ROOT = join(import.meta.dirname, "..", "..");
 
 test("a workspace whose edits all landed in the right package verifies", async () => {
@@ -44,6 +48,7 @@ test("a template edited inside a deck's frozen copy is named as a cross-edit", a
   assert.match(report.errors[0], /talk\.deck\/template\/layouts\/title\.tsx/);
   assert.match(report.errors[0], /templates\/sample\.template/);
   assert.match(report.errors[0], /aideck deck retemplate talk/);
+  assert.match(report.errors[0], /\(Art\. 4\)$/); // template version bump — engine/CONSTITUTION.md
 });
 
 test("a snapshot version bumped inside the deck is refused, not reported as drift", async () => {
@@ -58,6 +63,7 @@ test("a snapshot version bumped inside the deck is refused, not reported as drif
   assert.deepEqual(report.notes, []);
   assert.equal(report.errors.length, 1);
   assert.match(report.errors[0], /never inside a deck/);
+  assert.match(report.errors[0], /\(Art\. 2\)$/); // write boundary — engine/CONSTITUTION.md
 });
 
 test("files loose beside the bundles are reported", async () => {
@@ -70,7 +76,9 @@ test("files loose beside the bundles are reported", async () => {
   const errors = (await verifyWorkspace(workspace)).errors;
   assert.equal(errors.length, 2);
   assert.match(errors[0], /templates\/: hero\.tsx/);
+  assert.match(errors[0], /\(Art\. 2\)$/); // write boundary — engine/CONSTITUTION.md
   assert.match(errors[1], /decks\/: outline\.md/);
+  assert.match(errors[1], /\(Art\. 2\)$/);
 });
 
 test("an edited engine is reported once an installer has recorded one", async () => {
@@ -83,6 +91,25 @@ test("an edited engine is reported once an installer has recorded one", async ()
   assert.equal(errors.length, 1);
   assert.match(errors[0], /installed engine has been edited/);
   assert.match(errors[0], /design-system\.css/);
+  assert.match(errors[0], /\(Art\. 2\)$/); // write boundary — engine/CONSTITUTION.md
+});
+
+test("every article verify cites exists in the shipped constitution", async () => {
+  const constitution = readFileSync(join(ENGINE_ROOT, "CONSTITUTION.md"), "utf8");
+  // The PRD's article list, in order: the file must declare all eight, numbered.
+  const required = [
+    "CLI first",
+    "Respect the write boundary",
+    "Follow the template escalation ladder",
+    "Bump the template version on every template edit",
+    "One template per deck",
+    "Verify before handoff",
+    "Diagrams go through the IR",
+    "Project knowledge lives in project files",
+  ];
+  required.forEach((title, index) => {
+    assert.match(constitution, new RegExp(`^${index + 1}\\. \\*\\*${escapeRegExp(title)}\\.\\*\\*`, "m"), `Art. ${index + 1} must be "${title}"`);
+  });
 });
 
 test("an engine with no integrity manifest is not checked — that is the kit's own repository", async () => {
