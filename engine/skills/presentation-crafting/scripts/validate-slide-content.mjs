@@ -502,8 +502,7 @@ function validateContentV2({ manifest, content, templateManifest, manifestSlides
     }
 
     // Variant membership against the deck's template snapshot manifest (Art. 3 shapes). A type with
-    // no declared variants accepts none other than absent/"default"; shipped templates gain
-    // declarations as phase-08 housekeeping.
+    // no declared variants accepts none other than absent/"default".
     if (templateManifest && typeof slideType === "string" && slideType) {
       const layoutVariant = typeof metadata.layoutVariant === "string" ? metadata.layoutVariant : "";
       if (layoutVariant && layoutVariant !== "default") {
@@ -514,9 +513,11 @@ function validateContentV2({ manifest, content, templateManifest, manifestSlides
       }
       const backgroundVariant = typeof metadata.backgroundVariant === "string" ? metadata.backgroundVariant : "";
       if (backgroundVariant && backgroundVariant !== "default") {
-        const keyed = templateManifest.backgroundVariantsByType?.[slideType] ?? [];
+        // Keyed form: only this type's own list counts, so one type's variants never leak to another.
+        // The 1.x deck-wide array applies to every type.
+        const byType = templateManifest.backgroundVariantsByType;
         const legacy = Array.isArray(templateManifest.backgroundVariants) ? templateManifest.backgroundVariants : [];
-        const allowed = (keyed.length ? keyed : legacy).map((entry) => (typeof entry === "string" ? entry : entry?.name)).filter(Boolean);
+        const allowed = (byType ? (byType[slideType] ?? []) : legacy).map((entry) => (typeof entry === "string" ? entry : entry?.name)).filter(Boolean);
         if (!allowed.includes(backgroundVariant)) {
           errors.push(`${label}: backgroundVariant "${backgroundVariant}" is not declared by template "${templateManifest.name}".`);
         }

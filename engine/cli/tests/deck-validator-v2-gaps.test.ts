@@ -71,6 +71,23 @@ test("a type with no declared variants accepts absent or \"default\", nothing el
   assert.match(background.output, /backgroundVariant "ink" is not declared by template "linear-dark"/);
 });
 
+test("keyed background variants stay with their own type and never leak to another", () => {
+  const withKeyed = (variant: string) => (content: string, deckDir: string) => {
+    const manifestPath = path.join(deckDir, "template", "template-manifest.json");
+    const template = JSON.parse(readFileSync(manifestPath, "utf8")) as Record<string, unknown>;
+    template.backgroundVariants = { "section-divider": [{ name: "ink", rationale: "dark break between parts" }] };
+    writeFileSync(manifestPath, `${JSON.stringify(template, null, 2)}\n`);
+    return content.replace(/^animation: ".*"$/m, (line) => `${line}\nbackgroundVariant: "${variant}"`);
+  };
+  // slide-01 is a title slide; "ink" belongs to section-divider only.
+  const leaked = validateWithEdit(withKeyed("ink"));
+  assert.equal(leaked.status, 1);
+  assert.match(leaked.output, /backgroundVariant "ink" is not declared/);
+
+  const fallback = validateWithEdit(withKeyed("default"));
+  assert.equal(fallback.status, 0, fallback.output);
+});
+
 test("blocks[] on 2.x: catalog membership and required fields are validated", () => {
   const insertBlocks = (yaml: string) => (content: string) => content.replace(/^animation: ".*"$/m, (line) => `${line}\n${yaml}`);
   const unknownType = validateWithEdit(insertBlocks('blocks:\n  - type: "word-cloud"\n    id: "wc"'));
