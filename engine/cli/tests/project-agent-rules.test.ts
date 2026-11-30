@@ -114,7 +114,8 @@ test("an upgrade finds a stale block left in the kit folder, reports it without 
   writeFileSync(join(kit, "AGENTS.md"), `# Kit notes\n\n${LEGACY_START}\nold block\n${LEGACY_END}\n`);
   writeFileSync(join(kit, "GEMINI.md"), `# Gemini\n\n${LEGACY_START}\nold block\n${LEGACY_END}\n`);
 
-  assert.deepEqual(findStaleProjectAgentRules(kit), ["AGENTS.md", "GEMINI.md"]);
+  // The kit GEMINI.md is a refresh target, never a stale copy.
+  assert.deepEqual(findStaleProjectAgentRules(kit), ["AGENTS.md"]);
 
   // Non-interactive: report only, nothing is removed.
   offerProjectAgentRules(kit, "engine", false);
@@ -175,6 +176,24 @@ test("a GEMINI.md kept inside the kit folder is refreshed when the governance ro
   assert.match(readFileSync(join(kit, "GEMINI.md"), "utf8"), new RegExp(escapeRegExp(MARKER_START)));
   assert.match(readFileSync(join(kit, "GEMINI.md"), "utf8"), /# Gemini guidance/);
   assert.equal(existsSync(join(root, "GEMINI.md")), false);
+  // Read from inside the kit folder, so the path carries no kit prefix.
+  assert.match(readFileSync(join(kit, "GEMINI.md"), "utf8"), /`engine\/CONSTITUTION\.md`/);
+  assert.deepEqual(findStaleProjectAgentRules(kit), []);
+});
+
+test("a GEMINI.md at both the governance root and the kit folder reports each one", () => {
+  const root = gitRepo();
+  writeFileSync(join(root, "AGENTS.md"), "# Governance\n");
+  writeFileSync(join(root, "GEMINI.md"), "# Root Gemini\n");
+  const kit = join(root, "slides");
+  mkdirSync(kit);
+  writeFileSync(join(kit, "GEMINI.md"), "# Kit Gemini\n");
+
+  const results = ensureProjectAgentRules(kit, "engine", true);
+
+  assert.equal(results["GEMINI.md"], "updated");
+  assert.equal(results["slides/GEMINI.md"], "updated");
+  assert.match(readFileSync(join(root, "GEMINI.md"), "utf8"), /slides\/engine\/CONSTITUTION\.md/);
 });
 
 test("the block is a short pointer that names the constitution instead of restating the rules", () => {

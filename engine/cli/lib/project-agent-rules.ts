@@ -120,11 +120,15 @@ function reportOrRemoveStaleProjectAgentRules(projectRoot: string, governanceRoo
   console.log(`Note: a boundary block left over from an older install still sits in ${stale.join(", ")} inside the kit folder; the rules now live in the governance files above it.`);
 }
 
-/** Blocks left behind inside the kit folder while the governance root is elsewhere. */
+/**
+ * Blocks left behind inside the kit folder while the governance root is elsewhere. A kit-folder
+ * GEMINI.md is not stale: `ensureProjectAgentRules` refreshes it on purpose, so offering to remove
+ * its block would undo the write that just happened.
+ */
 export function findStaleProjectAgentRules(projectRoot: string): string[] {
   const governanceRoot = resolveGovernanceRoot(projectRoot);
   if (governanceRoot === projectRoot) return [];
-  return [...RULES_FILES, ...OPTIONAL_RULES_FILES].filter((name) => {
+  return RULES_FILES.filter((name) => {
     const path = join(projectRoot, name);
     if (!existsSync(path)) return false;
     const text = readFileSync(path, "utf8");
@@ -141,14 +145,16 @@ export function findStaleProjectAgentRules(projectRoot: string): string[] {
  */
 export function ensureProjectAgentRules(projectRoot: string, engineDirectory: string, createMissing: boolean): Record<string, AgentRulesResult> {
   const governanceRoot = resolveGovernanceRoot(projectRoot);
-  const kitDirectory = toPosix(relative(governanceRoot, projectRoot));
-  const block = boundaryBlock(engineDirectory, kitDirectory);
-  const targets: { name: string; path: string }[] = RULES_FILES.map((name) => ({ name, path: join(governanceRoot, name) }));
-  if (existsSync(join(governanceRoot, "GEMINI.md"))) targets.push({ name: "GEMINI.md", path: join(governanceRoot, "GEMINI.md") });
+  const targets: string[] = RULES_FILES.map((name) => join(governanceRoot, name));
+  if (existsSync(join(governanceRoot, "GEMINI.md"))) targets.push(join(governanceRoot, "GEMINI.md"));
   const kitGemini = join(projectRoot, "GEMINI.md");
-  if (governanceRoot !== projectRoot && existsSync(kitGemini)) targets.push({ name: "GEMINI.md", path: kitGemini });
+  if (governanceRoot !== projectRoot && existsSync(kitGemini)) targets.push(kitGemini);
+  // Keyed by path relative to the governance root, so a GEMINI.md at both levels reports twice.
   const results: Record<string, AgentRulesResult> = {};
-  for (const { name, path } of targets) {
+  for (const path of targets) {
+    const name = toPosix(relative(governanceRoot, path));
+    // The constitution path is resolved from the folder holding the file, where it is read.
+    const block = boundaryBlock(engineDirectory, toPosix(relative(dirname(path), projectRoot)));
     if (!existsSync(path)) {
       if (!createMissing) {
         results[name] = "skipped";
