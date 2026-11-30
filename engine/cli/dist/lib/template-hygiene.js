@@ -114,7 +114,7 @@ function usageWarnings(workspace, templateName, bundleRoot, manifest) {
                 warnings.push(`templates/${templateName}.template: layout variant "${name}" on type "${type}" is used by ${count === 1 ? "a single slide" : "no slides"} — a variant earns its place through reuse (Art. 3)`);
         }
     }
-    // Both background forms count: the phase-4 keyed records and the 1.x deck-wide list.
+    // Both background forms count: the keyed-by-type records and the 1.x deck-wide list.
     const backgroundNames = new Set([
         ...Object.values(backgrounds ?? {}).flat().map(variantName),
         ...(Array.isArray(manifest.backgroundVariants) ? manifest.backgroundVariants.map(variantName) : []),
@@ -180,7 +180,7 @@ export function svgAssetWarnings(deckRoot, templateManifest) {
             warnings.push(`${deckLabel}: embeds font data — fonts come from the template's declared list, never inside an asset (Art. 7)`);
         }
         // A font-family inside an @font-face rule is a definition, not a use; the embed above is the finding.
-        const usageText = svg.replace(/<style[\s\S]*?<\/style>/gi, "");
+        const usageText = svg.replace(/@font-face\s*\{[^}]*\}/gi, "");
         for (const family of usageText.matchAll(/font-family\s*[:=]\s*["']?([^;"'>]+)/gi)) {
             // A CSS stack names one family after another; only the first is the one being asked for.
             const name = family[1].split(",")[0].trim();

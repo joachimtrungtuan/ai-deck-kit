@@ -214,6 +214,17 @@ test("a deck whose template declares no fonts gets the font-data flag but not th
   assert.deepEqual(svgAssetWarnings(deckRoot, manifest({})), []);
 });
 
+test("a font-family set by a CSS rule inside <style> is checked; one inside @font-face is not", () => {
+  const workspace = fixtureWorkspace();
+  const deckRoot = join(workspace.decksRoot, "talk.deck");
+  mkdirSync(join(deckRoot, "assets"), { recursive: true });
+  writeFileSync(join(deckRoot, "assets", "styled.svg"), '<svg xmlns="http://www.w3.org/2000/svg"><style>text { font-family: "Comic Sans"; }</style><text>hi</text></svg>\n');
+
+  const warnings = svgAssetWarnings(deckRoot, manifest({ fonts: ["inter"] }));
+  assert.equal(warnings.length, 1);
+  assert.match(warnings[0], /assets\/styled\.svg: font-family "Comic Sans" is not declared/);
+});
+
 test("a CSS font stack is read as its first family, not one hyphenated blob", () => {
   const workspace = fixtureWorkspace();
   const deckRoot = join(workspace.decksRoot, "talk.deck");
