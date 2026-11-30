@@ -1,7 +1,7 @@
 ---
 module: "export-package"
 surface: ["cli", "runtime"]
-status: "partial"
+status: "shipped"
 version: "0.2.0"
 depends_on: ["presentation", "preview"]
 ---
@@ -42,10 +42,10 @@ Exports .deck to shareable formats (standalone HTML, PDF) and packages .deck as 
 - [x] Pack zips the bundle without `.build/` or `.DS_Store`; unpack restores `.deck/`, rejects absolute paths, `..` segments and symlinks, and refuses to overwrite an existing deck without `--force`.
 - [x] Exported pages work offline when the deck declares no external origins. Single mode opens directly; web mode works from a static host or a local folder, subject to the browser's same-origin/file URL rules.
 - [x] Export fails when an asset referenced by a slide is missing, escapes the bundle, or has an unsupported type (`collectDeckAssetTable` in `engine/preview-app/deck-asset-table.ts`).
-- [ ] Export runs the deck validator automatically before rendering. (Today running it stays a manual step.)
-- [ ] Export flags `assets:` entries that no slide references.
-- [ ] Export reports output size and warns on large exports.
-- [ ] Export also strips `### Design Notes` and `### Review Questions`, not only `### Speaker Notes`. (Presenter mode is unaffected: it renders unstripped content on the dev server.)
+- [x] Export runs the deck validator automatically before rendering. (Validate runs at the start of `export-standalone-html.mjs`; errors abort, warnings print. Test fixtures with intentionally incomplete decks pass `--skip-validate`.)
+- [x] Export flags `assets:` entries that no slide references. (Export build warns, via `unreferencedDeclaredAssets` in `deck-asset-table.ts`.)
+- [x] Export reports output size and warns on large exports. (Total size is always printed; a non-blocking warning above **25 MB** lists the largest files.)
+- [x] Export also strips `### Design Notes` and `### Review Questions`, not only `### Speaker Notes`. (Presenter mode is unaffected: it renders unstripped content on the dev server.)
 
 ## 8. Risks & Mitigations
 - **Large exports:** assets may bloat HTML. Mitigation: web mode keeps assets as separate files and both modes de-duplicate; size reporting is an open criterion.

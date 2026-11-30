@@ -77,7 +77,7 @@ Free Markdown body with <strong>safe</strong> HTML formatting.
 
 - [x] `aideck present <deck>` and `aideck present <deck> --export` both open the presenter window, and `--export` rebuilds a missing or stale export first (`present.test.ts`).
 - [x] Navigation, cross-window messaging, keyboard handling, audience-window placement logic, speaker-notes parsing and sanitizing, talk clock, rehearsal log and export drift detection have passing node:test coverage (`engine/cli/tests/presenter-*.test.ts`).
-- [x] `aideck export html` output carries no speaker notes (`strip-speaker-notes.test.ts`).
+- [x] `aideck export html` output carries no speaker notes (`strip-presenter-sections.test.ts`).
 - [x] Validators, the skill docs and this PRD reflect the notes schema (`Pacing`, `Target`, `Cue`); the engine version and content schema were bumped.
 - [x] Confirmed in real use on Chromium (user, 2026-11-19): Next and Previous move the audience window in both live and `--export` modes, and clickers work.
 - [x] Confirmed in real use (user, 2026-11-19): on a real second display, the audience window lands fullscreen with permission granted, and opens as a separate window without it.

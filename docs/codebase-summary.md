@@ -34,8 +34,8 @@ AI Presentation/
 `engine/preview-app/src/presenter/` holds the presenter and audience windows
 (channel, navigation API, notes sanitizer, talk clock, rehearsal log, keyboard
 and window-placement logic, export-drift check). `engine/cli/commands/present.ts`
-implements `aideck present`. `engine/preview-app/strip-speaker-notes.ts` removes
-notes from export builds.
+implements `aideck present`. `engine/preview-app/strip-presenter-sections.ts` removes
+speaker notes, design notes and review questions from export builds.
 
 ## HTML Export
 

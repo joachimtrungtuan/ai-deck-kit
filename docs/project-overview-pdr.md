@@ -59,7 +59,7 @@ The system divides into ten modules. Each owns a distinct set of CLI commands, s
 | Generation | Outline-first scaffolding; `gen scaffold` | partial | [generation](modules/generation-module-prd.md) |
 | Preview | Shared React preview runtime; `serve` | shipped | [preview](modules/preview-module-prd.md) |
 | Presenter | Presenter and audience windows; `present` | shipped | [presenter](modules/presenter-module-prd.md) |
-| Export & Package | HTML/PDF export and zip sharing; `export`, `pack`, `unpack` | partial | [export-package](modules/export-package-module-prd.md) |
+| Export & Package | HTML/PDF export and zip sharing; `export`, `pack`, `unpack` | shipped | [export-package](modules/export-package-module-prd.md) |
 | Annotation | Speaker Notes, Design Notes, Review Questions in `content.md`; validation | shipped | [annotation](modules/annotation-module-prd.md) |
 | Distribution & CI/CD | `npx` installer, `reinstall`, `uninstall`, CI and tagged releases | partial | [distribution-cicd](modules/distribution-cicd-module-prd.md) |
 
