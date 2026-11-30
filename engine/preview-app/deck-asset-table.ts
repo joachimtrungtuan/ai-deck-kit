@@ -83,7 +83,7 @@ export function declaredAssetKeys(content: string): string[] {
     if (!Array.isArray(declared)) continue;
     for (const entry of declared) {
       if (typeof entry !== "string" || !entry.trim()) continue;
-      const value = entry.trim();
+      const value = entry.trim().replace(/^\.\//, "");
       keys.add(value.startsWith("assets/") ? value : `assets/${value}`);
     }
   }
