@@ -360,8 +360,11 @@ export function rehashTemplate(bundleRoot) {
 function collectBundleHashes(root, directory, files) {
     for (const entry of readdirSync(directory, { withFileTypes: true })) {
         const path = join(directory, entry.name);
-        if (entry.isDirectory())
-            collectBundleHashes(root, path, files);
+        if (entry.isDirectory()) {
+            // Dot-directories (.git, .cache) are tooling litter like dotfiles, never authoring.
+            if (!entry.name.startsWith("."))
+                collectBundleHashes(root, path, files);
+        }
         // The manifest is covered by its contentHash-stripped serialization (manifestPart); hashing its
         // bytes too would make the recorded hash chase itself — writing the hash changes the file.
         // Dotfiles are machine litter (.DS_Store), not authoring, and must not flip the fingerprint.

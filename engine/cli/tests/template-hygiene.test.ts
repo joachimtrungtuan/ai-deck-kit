@@ -2,7 +2,7 @@
 // as verify warnings: missing rationales, single-use variants and types, unbumped edits, and the
 // SVG font rule (Art. 7). These tests pin the warning logic and the manifest shapes it reads.
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -172,6 +172,19 @@ test("templateContentHash ignores the manifest's own contentHash field", () => {
 
   writeFileSync(join(bundleRoot, "layouts", "extra.tsx"), "export const Extra = () => null;\n");
   assert.notEqual(templateContentHash(bundleRoot), recorded);
+});
+
+test("a dot-directory inside a template bundle does not change its content hash", () => {
+  const bundleRoot = mkdtempSync(join(tmpdir(), "aideck-hash-dotdir-"));
+  try {
+    writeFileSync(join(bundleRoot, "design-system.css"), ":root {}\n");
+    const before = templateContentHash(bundleRoot);
+    mkdirSync(join(bundleRoot, ".git"), { recursive: true });
+    writeFileSync(join(bundleRoot, ".git", "HEAD"), "ref: refs/heads/main\n");
+    assert.equal(templateContentHash(bundleRoot), before);
+  } finally {
+    rmSync(bundleRoot, { recursive: true, force: true });
+  }
 });
 
 test("SVGs that embed font data or name undeclared fonts are flagged; a recorded handcrafted override is not", () => {
