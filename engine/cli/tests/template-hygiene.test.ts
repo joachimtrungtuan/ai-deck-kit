@@ -230,3 +230,13 @@ test("machine litter (.DS_Store) does not flip the content fingerprint", () => {
   assert.equal(templateContentHash(bundleRoot), recorded);
   assert.deepEqual(templateHygieneWarnings(workspace, "sample"), []);
 });
+
+test("regenerating schema guidance is not an unbumped edit — guidance derives from the hashed manifest", () => {
+  const workspace = fixtureWorkspace();
+  const bundleRoot = writeBundle(workspace, manifest());
+  rehashTemplate(bundleRoot);
+
+  writeFileSync(join(bundleRoot, "schema-guidance.md"), "# regenerated guidance\n");
+  writeFileSync(join(bundleRoot, "schema-guidance.md.backup"), "# previous guidance\n");
+  assert.deepEqual(templateHygieneWarnings(workspace, "sample"), []);
+});

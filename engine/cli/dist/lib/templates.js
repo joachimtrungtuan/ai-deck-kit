@@ -365,7 +365,9 @@ function collectBundleHashes(root, directory, files) {
         // The manifest is covered by its contentHash-stripped serialization (manifestPart); hashing its
         // bytes too would make the recorded hash chase itself — writing the hash changes the file.
         // Dotfiles are machine litter (.DS_Store), not authoring, and must not flip the fingerprint.
-        else if (entry.isFile() && !entry.name.startsWith(".") && entry.name !== "template-manifest.json")
+        // schema-guidance.md (and its backups) is generated from the manifest, which is already covered;
+        // `aideck guidance sync` rewriting it is not an authoring edit that owes a version bump.
+        else if (entry.isFile() && !entry.name.startsWith(".") && entry.name !== "template-manifest.json" && !(directory === root && entry.name.startsWith("schema-guidance.md")))
             files[relative(root, path).split(sep).join("/")] = createHash("sha256").update(readFileSync(path)).digest("hex");
     }
 }
