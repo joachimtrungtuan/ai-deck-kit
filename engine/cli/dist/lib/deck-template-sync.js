@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { LEGACY_CONTENT_SCHEMA_VERSION } from "./deck.js";
 import { copyTree, hashTree, readJson, removeTree, writeJson } from "./fs.js";
 import { writeDeckSchemaGuidance } from "./schema-guidance.js";
-import { findTemplate } from "./templates.js";
+import { findTemplate, slideTypeNames } from "./templates.js";
 export function deckBundles(workspace) {
     if (!existsSync(workspace.decksRoot))
         return [];
@@ -71,7 +71,7 @@ export function describeDrift(drift) {
 export function retemplateDeck(deckRoot, template) {
     const manifestPath = join(deckRoot, "deck.json");
     const manifest = readJson(manifestPath);
-    const supported = new Set(template.manifest.supportedSlideTypes ?? []);
+    const supported = new Set(slideTypeNames(template.manifest));
     const unsupported = (manifest.slides ?? []).filter((slide) => !supported.has(slide.type));
     if (unsupported.length) {
         throw new Error([

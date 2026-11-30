@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { LEGACY_CONTENT_SCHEMA_VERSION } from "./deck.ts";
 import { copyTree, hashTree, readJson, removeTree, writeJson } from "./fs.ts";
 import { writeDeckSchemaGuidance } from "./schema-guidance.ts";
-import { findTemplate, type ResolvedTemplate } from "./templates.ts";
+import { findTemplate, slideTypeNames, type ResolvedTemplate } from "./templates.ts";
 import type { DeckManifest, Workspace } from "./types.ts";
 
 export type DriftState = "current" | "behind" | "ahead" | "source-switched" | "source-missing" | "unknown-origin";
@@ -94,7 +94,7 @@ export type RetemplateResult = {
 export function retemplateDeck(deckRoot: string, template: ResolvedTemplate): RetemplateResult {
   const manifestPath = join(deckRoot, "deck.json");
   const manifest = readJson<DeckManifest>(manifestPath);
-  const supported = new Set(template.manifest.supportedSlideTypes ?? []);
+  const supported = new Set(slideTypeNames(template.manifest));
   const unsupported = (manifest.slides ?? []).filter((slide) => !supported.has(slide.type));
   if (unsupported.length) {
     throw new Error(

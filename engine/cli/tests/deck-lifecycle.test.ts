@@ -273,6 +273,22 @@ test("targeted guidance sync isolates bundles and preserves previous guidance", 
   }
 });
 
+test("slide types recorded with a rationale still resolve for re-sync and slide add", () => {
+  const workspace = fixtureWorkspace();
+  const templateRoot = join(workspace.root, "templates", "sample.template");
+  writeTemplate(templateRoot, "Mine");
+  const manifestPath = join(templateRoot, "template-manifest.json");
+  const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as TemplateManifest;
+  manifest.supportedSlideTypes = [{ name: "title", rationale: "Opens every talk." }];
+  writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
+  const deckRoot = createDeck(workspace, "talk", "sample");
+  bumpTemplate(templateRoot, "1.1.0");
+
+  retemplateDeck(deckRoot, resolveTemplate(workspace, "sample"));
+  addSlide(readDeck(workspace, "talk"), workspace, "slide-02", "title");
+  assert.deepEqual(readManifest(deckRoot).slides.map((slide) => slide.type), ["title", "title"]);
+});
+
 function bumpTemplate(root: string, version: string): void {
   const manifestPath = join(root, "template-manifest.json");
   const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as TemplateManifest;
