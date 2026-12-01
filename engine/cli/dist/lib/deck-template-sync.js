@@ -5,6 +5,7 @@ import { LEGACY_CONTENT_SCHEMA_VERSION } from "./deck.js";
 import { copyTree, hashTree, readJson, removeTree, writeJson } from "./fs.js";
 import { writeDeckSchemaGuidance } from "./schema-guidance.js";
 import { findTemplate, slideTypeNames } from "./templates.js";
+import { compareVersions } from "./engine-fetch.js";
 export function deckBundles(workspace) {
     if (!existsSync(workspace.decksRoot))
         return [];
@@ -118,15 +119,4 @@ export function retemplateDeck(deckRoot, template) {
 }
 function majorPart(version) {
     return version.split(".")[0] ?? "";
-}
-function compareVersions(left, right) {
-    const toParts = (value) => value.split(".").map((part) => Number.parseInt(part, 10) || 0);
-    const a = toParts(left);
-    const b = toParts(right);
-    for (let index = 0; index < Math.max(a.length, b.length); index += 1) {
-        const difference = (a[index] ?? 0) - (b[index] ?? 0);
-        if (difference !== 0)
-            return difference < 0 ? -1 : 1;
-    }
-    return 0;
 }

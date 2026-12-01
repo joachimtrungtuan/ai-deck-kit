@@ -1,17 +1,15 @@
-import { existsSync, mkdtempSync, readdirSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
-import { spawnSync } from "node:child_process";
-import { tmpdir } from "node:os";
 import { replaceTree, readJson, writeJson } from "../lib/fs.js";
 import { installEngineDependencies, previewRuntimeReady } from "../lib/engine-dependencies.js";
 import { describeEngineDrift, engineDrift, engineIntegrityManifestPath, hasEngineDrift, writeEngineIntegrityManifest } from "../lib/engine-integrity.js";
+import { distributionSource, fetchEngineSpec, installSpec, normalizeEngineRoot, resolveEngineSpec } from "../lib/engine-fetch.js";
+import { upgradeBlockers } from "../lib/upgrade-compatibility.js";
 import { offerProjectAgentRules } from "../lib/project-agent-rules.js";
 import { listTemplates, migrateLegacyRegisteredTemplates, validateTemplateBundle } from "../lib/templates.js";
 import { rewireProjectAgentHomes } from "./wire-skills.js";
 const ENGINE_SOURCE_ENV = "AIDECK_" + "ENGINE_SOURCE";
 const DISTRIBUTION_ROOT_ENV = "AIDECK_" + "DISTRIBUTION_ROOT";
-const PACKAGE_SPEC_ENV = "AIDECK_" + "PACKAGE_SPEC";
-const GITHUB_REPOSITORY_ENV = "AIDECK_" + "GITHUB_REPOSITORY";
 export async function upgradeCommand(workspace, args, afterUpgrade) {
     const requestedVersion = option(args, "--to");
     const sourceOption = option(args, "--source");
@@ -40,7 +38,8 @@ export async function upgradeCommand(workspace, args, afterUpgrade) {
         const rescued = migrateLegacyRegisteredTemplates(workspace, sourceEngine);
         if (rescued.length)
             console.log(`Moved your templates out of the engine into ./templates: ${rescued.join(", ")}`);
-        warnAboutEngineEdits(workspace.engineRoot);
+        assertCompatible(workspace, sourceEngine);
+        refuseEngineEdits(workspace);
         replaceTree(sourceEngine, workspace.engineRoot);
         writeJson(workspace.pointerPath, { ...workspace.pointer, engineVersion: sourceVersion });
     }
@@ -77,22 +76,32 @@ function reportTemplateCompatibility(workspace) {
     }
     console.log("");
 }
+/** Refuses before anything is touched, naming every deck and template the incoming engine cannot read. */
+function assertCompatible(workspace, sourceEngine) {
+    const blockers = upgradeBlockers(workspace, sourceEngine);
+    if (!blockers.length)
+        return;
+    throw new Error(["Refusing upgrade: the incoming engine is not compatible with this workspace.", ...blockers.map((line) => `  - ${line}`)].join("\n"));
+}
 /**
- * Announce edits the replacement is about to destroy, then continue. Blocking would strand a user
- * whose only route forward is the upgrade; saying nothing is how the loss became invisible.
+ * Replacing the engine destroys any edit made inside it, so an edited engine stops the upgrade and
+ * names the files. Recovery restores a clean copy of the installed version, then upgrades from there.
  */
-function warnAboutEngineEdits(engineRoot) {
-    const drift = engineDrift(engineRoot);
+function refuseEngineEdits(workspace) {
+    const drift = engineDrift(workspace.engineRoot);
     if (!hasEngineDrift(drift))
         return;
-    console.log("");
-    console.log("Heads up: the installed engine has been edited, and upgrading replaces the whole");
-    console.log("engine folder. These changes are about to be lost:");
-    describeEngineDrift(drift).forEach((line) => console.log(`  ${line}`));
-    console.log("");
-    console.log("Copy anything you still need out of the engine now. Template work belongs in");
-    console.log("templates/, deck work in decks/. Continuing with the upgrade.");
-    console.log("");
+    const engineFolder = relative(workspace.root, workspace.engineRoot) || "engine";
+    const version = workspace.pointer.engineVersion;
+    throw new Error([
+        "Refusing upgrade: the installed engine has been edited, and upgrading replaces the whole engine folder.",
+        ...describeEngineDrift(drift).map((line) => `  ${line}`),
+        "To continue:",
+        "  1. Move anything you still need into templates/ (designs) or decks/ (presentations).",
+        `  2. Delete the ${engineFolder}/ folder.`,
+        `  3. Run: npx ${installSpec(distributionSource(workspace.engineRoot), version)} init   (restores a clean copy)`,
+        "  4. Run: aideck upgrade",
+    ].join("\n"));
 }
 function resolveSourceEngine(workspace, requestedVersion, sourceOption) {
     const explicit = sourceOption ?? process.env[ENGINE_SOURCE_ENV];
@@ -109,45 +118,11 @@ function resolveSourceEngine(workspace, requestedVersion, sourceOption) {
         return workspace.engineRoot;
     const sourcePath = distributionRoot ?? workspace.engineRoot;
     const source = readJson(join(sourcePath, "distribution.json")).source;
-    return fetchEngine(requestedVersion, source);
-}
-function fetchEngine(version, configuredSource) {
-    const destination = mkdtempSync(join(tmpdir(), "ai-deck-kit-upgrade-"));
-    const repository = process.env[GITHUB_REPOSITORY_ENV];
-    const packageSource = configuredSource ?? (repository ? `github:${repository}` : `ai-deck-kit`);
-    const spec = process.env[PACKAGE_SPEC_ENV] ?? `${packageSource}${version && packageSource.startsWith("github:") ? `#v${version}` : version ? `@${version}` : ""}`;
-    const packed = spawnSync("npm", ["pack", spec, "--pack-destination", destination], {
-        encoding: "utf8",
-        stdio: ["ignore", "pipe", "inherit"],
-        env: { ...process.env, npm_config_allow_git: "all" },
-    });
-    if (packed.status !== 0)
-        throw new Error(unfetchableEngineMessage(spec));
-    const archive = readdirSync(destination).find((entry) => entry.endsWith(".tgz"));
-    if (!archive)
-        throw new Error(`Package source did not produce an archive: ${spec}.`);
-    const unpacked = spawnSync("tar", ["-xzf", join(destination, archive), "-C", destination], { stdio: "inherit" });
-    if (unpacked.status !== 0)
-        throw new Error(`Could not unpack engine source from ${spec}.`);
-    const fetchedSource = normalizeEngineRoot(join(destination, "package"));
-    if (!existsSync(join(fetchedSource, "engine.version.json")))
-        throw new Error(`Fetched package has no engine directory: ${spec}.`);
-    return fetchedSource;
-}
-// npm prepares a git-sourced package by spawning a nested, project-scoped `npm install` that
-// inherits the user's ~/.npmrc. Settings npm rejects in that context (allow-scripts, and others
-// as npm tightens them) fail the nested install, which surfaces here only as a non-zero exit.
-// Point the user at the generic escape hatch rather than any one setting name.
-function unfetchableEngineMessage(spec) {
-    return [
-        `Could not fetch engine source from ${spec}.`,
-        "If you have custom npm settings in ~/.npmrc, they can break npm's internal git-dependency install. Retry with:",
-        "  npm_config_userconfig=/dev/null aideck upgrade",
-    ].join("\n");
-}
-function normalizeEngineRoot(path) {
-    const candidate = resolve(path);
-    return existsSync(join(candidate, "engine.version.json")) ? candidate : join(candidate, "engine");
+    const resolved = resolveEngineSpec(requestedVersion, source);
+    // A bare upgrade that resolves to the release already installed has nothing to fetch.
+    if (!requestedVersion && resolved.version && resolved.version === currentVersion)
+        return workspace.engineRoot;
+    return fetchEngineSpec(resolved.spec);
 }
 function assertUpgradeScope(workspace) {
     const engine = resolve(workspace.engineRoot);

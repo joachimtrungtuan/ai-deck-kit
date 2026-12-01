@@ -10,6 +10,7 @@ import { join } from "node:path";
 import { spawn } from "node:child_process";
 import { readJson } from "../lib/fs.ts";
 import { LEGACY_CONTENT_SCHEMA_VERSION } from "../lib/deck.ts";
+import { isSupportedSlideTypeCatalog } from "../lib/upgrade-compatibility.ts";
 import { deckBundles, deckDrift, describeDrift, snapshotEdits } from "../lib/deck-template-sync.ts";
 import { describeEngineDrift, engineDrift, hasEngineDrift } from "../lib/engine-integrity.ts";
 import { previewRuntimeBinary, previewRuntimeReady } from "../lib/engine-dependencies.ts";
@@ -147,18 +148,6 @@ async function checkDeck(workspace: Workspace, bundle: string, version: EngineVe
   } catch (error) {
     errors.push(`${bundle}: ${message(error)}`);
   }
-}
-
-/**
- * A deck's catalog is either a general engine catalog (v1/v2) or a named, versioned profile scoped to
- * its own template — the documented pattern (template-system.md) for a template whose use case is
- * narrower than the general catalog. `template.set` is always the name of the template that produced
- * the deck (deck-template-sync copies it verbatim), so this can only ever match a profile that exact
- * template declared for itself, never an arbitrary string.
- */
-function isSupportedSlideTypeCatalog(catalog: string, supported: string[], templateName?: string): boolean {
-  if (supported.includes(catalog)) return true;
-  return !!templateName && new RegExp(`^${templateName}-v\\d+$`).test(catalog);
 }
 
 function checkDeckTemplate(workspace: Workspace, bundle: string, errors: string[], notes: string[]): void {

@@ -6,6 +6,7 @@ import { valueAfter } from "../lib/cli-args.js";
 import { deckPath } from "../lib/deck.js";
 import { deckBundles, deckDrift, retemplateDeck } from "../lib/deck-template-sync.js";
 import { installEngineDependencies } from "../lib/engine-dependencies.js";
+import { distributionSource, installSpec } from "../lib/engine-fetch.js";
 import { projectTemplatesRoot, resolveTemplate } from "../lib/templates.js";
 import { findWorkspace } from "../lib/workspace.js";
 import { unwireSkillsFromProject } from "./wire-skills.js";
@@ -93,11 +94,12 @@ function uninstallCommand(workspace, options) {
     }
     if (!confirmed(options))
         return console.log("Nothing was removed. Add --yes to confirm.");
+    const reinstallSpec = installSpec(distributionSource(workspace.engineRoot));
     present.forEach((target) => rmSync(target, { recursive: true, force: true }));
     unwireSkillsFromProject(workspace.root, workspace.engineRoot);
     console.log("Removed AI Deck Kit from this project.");
     if (!purge)
-        console.log("Reinstall over your existing work with: npx github:joachimtrungtuan/ai-deck-kit init --here");
+        console.log(`Reinstall over your existing work with: npx ${reinstallSpec} init --here`);
 }
 function reinstallCommand(workspace) {
     if (!existsSync(workspace.engineRoot))

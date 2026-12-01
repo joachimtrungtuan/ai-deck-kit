@@ -6,6 +6,7 @@ import { copyTree, hashTree, readJson, removeTree, writeJson } from "./fs.ts";
 import { writeDeckSchemaGuidance } from "./schema-guidance.ts";
 import { findTemplate, slideTypeNames, type ResolvedTemplate } from "./templates.ts";
 import type { DeckManifest, Workspace } from "./types.ts";
+import { compareVersions } from "./engine-fetch.ts";
 
 export type DriftState = "current" | "behind" | "ahead" | "source-switched" | "source-missing" | "unknown-origin";
 
@@ -147,15 +148,4 @@ export function retemplateDeck(deckRoot: string, template: ResolvedTemplate): Re
 
 function majorPart(version: string): string {
   return version.split(".")[0] ?? "";
-}
-
-function compareVersions(left: string, right: string): number {
-  const toParts = (value: string) => value.split(".").map((part) => Number.parseInt(part, 10) || 0);
-  const a = toParts(left);
-  const b = toParts(right);
-  for (let index = 0; index < Math.max(a.length, b.length); index += 1) {
-    const difference = (a[index] ?? 0) - (b[index] ?? 0);
-    if (difference !== 0) return difference < 0 ? -1 : 1;
-  }
-  return 0;
 }

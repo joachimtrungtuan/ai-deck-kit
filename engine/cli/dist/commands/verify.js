@@ -10,6 +10,7 @@ import { join } from "node:path";
 import { spawn } from "node:child_process";
 import { readJson } from "../lib/fs.js";
 import { LEGACY_CONTENT_SCHEMA_VERSION } from "../lib/deck.js";
+import { isSupportedSlideTypeCatalog } from "../lib/upgrade-compatibility.js";
 import { deckBundles, deckDrift, describeDrift, snapshotEdits } from "../lib/deck-template-sync.js";
 import { describeEngineDrift, engineDrift, hasEngineDrift } from "../lib/engine-integrity.js";
 import { previewRuntimeBinary, previewRuntimeReady } from "../lib/engine-dependencies.js";
@@ -139,18 +140,6 @@ async function checkDeck(workspace, bundle, version, errors, notes) {
     catch (error) {
         errors.push(`${bundle}: ${message(error)}`);
     }
-}
-/**
- * A deck's catalog is either a general engine catalog (v1/v2) or a named, versioned profile scoped to
- * its own template — the documented pattern (template-system.md) for a template whose use case is
- * narrower than the general catalog. `template.set` is always the name of the template that produced
- * the deck (deck-template-sync copies it verbatim), so this can only ever match a profile that exact
- * template declared for itself, never an arbitrary string.
- */
-function isSupportedSlideTypeCatalog(catalog, supported, templateName) {
-    if (supported.includes(catalog))
-        return true;
-    return !!templateName && new RegExp(`^${templateName}-v\\d+$`).test(catalog);
 }
 function checkDeckTemplate(workspace, bundle, errors, notes) {
     // A deck renders from its own frozen snapshot, so trailing the source template is news, not damage.
