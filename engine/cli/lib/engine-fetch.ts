@@ -43,7 +43,9 @@ export function remoteForSource(source: string): string | undefined {
 
 /** Release versions published as `vX.Y.Z` tags on a remote, or undefined when the remote cannot be read. */
 export function releaseTags(remote: string): string[] | undefined {
-  const listed = spawnSync("git", ["ls-remote", "--tags", "--refs", remote], {
+  // A remote starting with "-" would be read as a git option.
+  if (remote.startsWith("-")) return undefined;
+  const listed = spawnSync("git", ["ls-remote", "--tags", "--refs", "--", remote], {
     encoding: "utf8",
     timeout: 20_000,
     env: { ...process.env, GIT_TERMINAL_PROMPT: "0" },

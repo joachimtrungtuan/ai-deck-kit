@@ -102,7 +102,13 @@ function latestReleaseEngine(bundled) {
         return undefined;
     const latest = latestVersion(tags);
     console.log(`This installer carries engine ${running}, which is not a tagged release. Installing the latest release, ${latest}, instead.`);
-    return fetchEngineSpec(resolveEngineSpec(latest, source).spec);
+    try {
+        return fetchEngineSpec(resolveEngineSpec(latest, source).spec);
+    }
+    catch (error) {
+        console.log(`Could not fetch release ${latest} (${error.message}). Installing the bundled engine ${running} instead.`);
+        return undefined;
+    }
 }
 /**
  * A pointer left by a previous `init` that failed before finishing — the engine tree copied but

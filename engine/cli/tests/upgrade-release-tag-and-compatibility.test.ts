@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -11,6 +11,7 @@ import { upgradeBlockers } from "../lib/upgrade-compatibility.ts";
 import type { Workspace } from "../lib/types.ts";
 
 const REPOSITORY_ENV = "AIDECK_" + "GITHUB_REPOSITORY";
+const PACKAGE_SPEC_ENV = "AIDECK_" + "PACKAGE_SPEC";
 
 function taggedRepository(tags: string[]): string {
   const repo = mkdtempSync(join(tmpdir(), "aideck-tags-"));
@@ -22,12 +23,14 @@ function taggedRepository(tags: string[]): string {
 }
 
 function withoutRepositoryOverride<T>(run: () => T): T {
-  const saved = process.env[REPOSITORY_ENV];
-  delete process.env[REPOSITORY_ENV];
+  const saved = [REPOSITORY_ENV, PACKAGE_SPEC_ENV].map((name) => [name, process.env[name]] as const);
+  saved.forEach(([name]) => delete process.env[name]);
   try {
     return run();
   } finally {
-    if (saved !== undefined) process.env[REPOSITORY_ENV] = saved;
+    saved.forEach(([name, value]) => {
+      if (value !== undefined) process.env[name] = value;
+    });
   }
 }
 
@@ -121,4 +124,20 @@ test("upgrade refuses an edited engine and names the files", async () => {
   writeFileSync(join(workspace.engineRoot, "notes.md"), "edited\n");
   await assert.rejects(upgradeCommand(workspace, ["--source", incomingEngine()], () => {}), /has been edited[\s\S]*notes\.md[\s\S]*init/);
   assert.equal(readFileSync(join(workspace.engineRoot, "notes.md"), "utf8"), "edited\n");
+});
+
+test("a deck whose deck.json cannot be read is named as a blocker", () => {
+  const workspace = workspaceWithDeck();
+  writeFileSync(join(workspace.decksRoot, "talk.deck", "deck.json"), "{ not json");
+  assert.match(upgradeBlockers(workspace, incomingEngine()).join("\n"), /deck talk\.deck: deck\.json is missing or unreadable/);
+});
+
+test("a refused upgrade leaves templates authored inside the old engine where they are", async () => {
+  const workspace = workspaceWithDeck({ contentSchemaVersion: "3.9.0" });
+  const legacy = join(workspace.engineRoot, "templates", "mine.template");
+  mkdirSync(legacy, { recursive: true });
+  writeFileSync(join(legacy, "template-manifest.json"), `${JSON.stringify({ name: "mine" })}\n`);
+  await assert.rejects(upgradeCommand(workspace, ["--source", incomingEngine({ shippedTemplates: ["linear-dark"] })], () => {}), /Refusing upgrade/);
+  assert.equal(existsSync(join(legacy, "template-manifest.json")), true);
+  assert.equal(existsSync(join(workspace.root, "templates", "mine.template")), false);
 });

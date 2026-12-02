@@ -38,13 +38,22 @@ export function upgradeBlockers(workspace: Workspace, incomingEngineRoot: string
   if (incoming.engineVersion && current.engineVersion && compareVersions(incoming.engineVersion, current.engineVersion) < 0) {
     blockers.push(`engine ${incoming.engineVersion} is older than the installed ${current.engineVersion} (downgrades are not supported)`);
   }
-  for (const claim of schemaClaims(workspace)) blockers.push(...claimBlockers(claim, incoming));
+  for (const claim of schemaClaims(workspace, blockers)) blockers.push(...claimBlockers(claim, incoming));
   return blockers;
 }
 
-function schemaClaims(workspace: Workspace): SchemaClaim[] {
-  const decks = deckBundles(workspace).map((bundle) => {
-    const manifest = readJson<{ contentSchemaVersion?: string; slideTypeCatalog?: string; template?: { set?: string } }>(join(workspace.decksRoot, bundle, "deck.json"));
+type DeckManifestClaim = { contentSchemaVersion?: string; slideTypeCatalog?: string; template?: { set?: string } };
+
+/** Claims every deck and project template makes; a deck whose manifest cannot be read is itself a blocker. */
+function schemaClaims(workspace: Workspace, blockers: string[]): SchemaClaim[] {
+  const decks = deckBundles(workspace).flatMap((bundle) => {
+    let manifest: DeckManifestClaim;
+    try {
+      manifest = readJson<DeckManifestClaim>(join(workspace.decksRoot, bundle, "deck.json"));
+    } catch (error) {
+      blockers.push(`deck ${bundle}: deck.json is missing or unreadable (${(error as Error).message})`);
+      return [];
+    }
     return {
       label: `deck ${bundle}`,
       contentSchemaVersion: manifest.contentSchemaVersion ?? LEGACY_CONTENT_SCHEMA_VERSION,

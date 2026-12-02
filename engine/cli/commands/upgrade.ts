@@ -3,7 +3,7 @@ import { join, relative, resolve } from "node:path";
 import { replaceTree, readJson, writeJson } from "../lib/fs.ts";
 import { installEngineDependencies, previewRuntimeReady } from "../lib/engine-dependencies.ts";
 import { describeEngineDrift, engineDrift, engineIntegrityManifestPath, hasEngineDrift, writeEngineIntegrityManifest } from "../lib/engine-integrity.ts";
-import { distributionSource, fetchEngineSpec, installSpec, normalizeEngineRoot, resolveEngineSpec } from "../lib/engine-fetch.ts";
+import { compareVersions, distributionSource, fetchEngineSpec, installSpec, normalizeEngineRoot, resolveEngineSpec } from "../lib/engine-fetch.ts";
 import { upgradeBlockers } from "../lib/upgrade-compatibility.ts";
 import { offerProjectAgentRules } from "../lib/project-agent-rules.ts";
 import { listTemplates, migrateLegacyRegisteredTemplates, validateTemplateBundle } from "../lib/templates.ts";
@@ -33,12 +33,13 @@ export async function upgradeCommand(workspace: Workspace, args: string[], after
   if (alreadyOnSource) {
     console.log(`Resuming an engine install that did not finish for version ${sourceVersion}.`);
   } else {
+    // Both checks run before anything moves, so a refused upgrade leaves the workspace untouched.
+    assertCompatible(workspace, sourceEngine);
+    refuseEngineEdits(workspace);
     // Templates the user authored under the old layout still sit in the engine root. Move them to the
     // project before the engine tree is replaced, or the upgrade would take them with it.
     const rescued = migrateLegacyRegisteredTemplates(workspace, sourceEngine);
     if (rescued.length) console.log(`Moved your templates out of the engine into ./templates: ${rescued.join(", ")}`);
-    assertCompatible(workspace, sourceEngine);
-    refuseEngineEdits(workspace);
     replaceTree(sourceEngine, workspace.engineRoot);
     writeJson(workspace.pointerPath, { ...workspace.pointer, engineVersion: sourceVersion });
   }
@@ -92,13 +93,14 @@ function refuseEngineEdits(workspace: Workspace): void {
   if (!hasEngineDrift(drift)) return;
   const engineFolder = relative(workspace.root, workspace.engineRoot) || "engine";
   const version = workspace.pointer.engineVersion;
+  const dirOption = engineFolder === "engine" ? "" : ` --dir ${engineFolder}`;
   throw new Error([
     "Refusing upgrade: the installed engine has been edited, and upgrading replaces the whole engine folder.",
     ...describeEngineDrift(drift).map((line) => `  ${line}`),
     "To continue:",
     "  1. Move anything you still need into templates/ (designs) or decks/ (presentations).",
     `  2. Delete the ${engineFolder}/ folder.`,
-    `  3. Run: npx ${installSpec(distributionSource(workspace.engineRoot), version)} init   (restores a clean copy)`,
+    `  3. Run: npx ${installSpec(distributionSource(workspace.engineRoot), version)} init${dirOption}   (restores a clean copy)`,
     "  4. Run: aideck upgrade",
   ].join("\n"));
 }
@@ -115,8 +117,8 @@ function resolveSourceEngine(workspace: Workspace, requestedVersion?: string, so
   const sourcePath = distributionRoot ?? workspace.engineRoot;
   const source = readJson<{ source?: string }>(join(sourcePath, "distribution.json")).source;
   const resolved = resolveEngineSpec(requestedVersion, source);
-  // A bare upgrade that resolves to the release already installed has nothing to fetch.
-  if (!requestedVersion && resolved.version && resolved.version === currentVersion) return workspace.engineRoot;
+  // A bare upgrade whose latest release is not newer than the installed engine has nothing to fetch.
+  if (!requestedVersion && resolved.version && currentVersion && compareVersions(resolved.version, currentVersion) <= 0) return workspace.engineRoot;
   return fetchEngineSpec(resolved.spec);
 }
 
