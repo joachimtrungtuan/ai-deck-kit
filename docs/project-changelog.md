@@ -1,5 +1,50 @@
 # AI Deck Kit — Project Changelog
 
+## 1.6.0 — 2026-12-02
+
+- **Engine constitution.** `engine/CONSTITUTION.md` states the kit's rules in
+  one place, and `aideck verify` findings name the article they enforce.
+- **Agent-rules block at the governance root.** `init` and `upgrade` write the
+  agent-rules block into the project's own `AGENTS.md` / `CLAUDE.md` /
+  `GEMINI.md` (the nearest governance root), and the block is now a short
+  pointer to the constitution instead of a copy of the rules.
+- **Escalation ladder and template fingerprint.** Template manifests can record
+  overrides as an escalation ladder with a rationale, and carry a `contentHash`.
+  `verify` warns on ladder hygiene, on template edits made without a
+  `templateVersion` bump, and on SVG `font-family` values (including CSS rules
+  inside `<style>` blocks) that the template does not declare.
+- **Stricter validation for 2.x/3.x decks.** The validator reports slide-type
+  mismatches, block and variant membership, and keeps keyed background variants
+  with their own slide type.
+- **Safer export.** Export validates the deck before rendering, reports the
+  output size, strips every presenter section, and warns about unreferenced
+  assets (with `./assets/` paths normalized).
+- **Upgrade lands on releases and refuses what it cannot keep.** A bare
+  `aideck upgrade` resolves to the latest release tag. It refuses, before
+  touching anything, an engine that cannot read the workspace's decks or
+  templates, a downgrade, or an engine folder that was edited by hand, and names
+  each blocker. An unpinned `npx github:…` install picks the latest release tag
+  when the installer itself is not a tagged release.
+- **Shipped templates declare content schema 3.2.0** (template version 3.5.0),
+  the deck schema gains `template.origin`, and `gen scaffold` fails before
+  creating a deck when the outline is invalid.
+- **Preview sidebar.** The slide list keeps the active slide centered (also
+  after web fonts load), and long deck titles clamp to two lines with a
+  show-more toggle.
+- **Fixes.** Dot-directories and generated schema guidance stay out of the
+  template content hash; slide types recorded with a rationale resolve by name
+  in `slide add`, retemplate and preview; the kit-folder `GEMINI.md` block
+  resolves its constitution path locally.
+- **Docs.** A docs-first workflow for agents, reconciled system and module PRDs,
+  and reference docs aligned with current behavior.
+
+**Upgrading.** Run `aideck upgrade`. The agent-rules block moves: it now lives
+in the governance file at your project root and only points to
+`engine/CONSTITUTION.md`. Upgrade refreshes an existing block; a stale copy in
+the kit folder is offered for removal (or reported when not interactive). If upgrade refuses because the
+engine folder was edited, follow the printed recovery steps — move anything you
+need into `templates/` or `decks/` first.
+
 ## 1.5.2 — 2026-11-16
 
 - **HTML exports render with their deck styling again.** Since 1.5.0 the
