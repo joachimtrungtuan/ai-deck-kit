@@ -1,7 +1,7 @@
 ---
 module: "generation"
 surface: ["cli", "skill"]
-status: "partial"
+status: "shipped"
 version: "0.2.0"
 depends_on: ["presentation", "template-management"]
 ---
@@ -35,7 +35,7 @@ Reduces hallucination in agent-driven deck authoring via outline-first generatio
 - `deck-format-spec.md` (blocks § 4 with structured data fields).
 
 ## 7. Success Criteria
-- [ ] `aideck gen scaffold` creates slide stubs for each outline section; syncs deck.json + content.md. (The happy path works when run by hand, but no automated test covers it, and a missing or heading-less outline leaves a partial deck behind because the deck is created before the outline is read.)
+- [x] `aideck gen scaffold` creates slide stubs for each outline section; syncs deck.json + content.md. A missing or heading-less outline fails with a clear error before any deck is created (`cli/tests/gen-scaffold-outline.test.ts`).
 
 ## 8. Risks & Mitigations
 - **Outline too rigid:** optional fields allow agent creativity within structure. Mitigation: schema defines required vs. optional fields per block type.

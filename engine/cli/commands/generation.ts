@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { valueAfter } from "../lib/cli-args.ts";
 import { createDeck, parseSections, readDeck, setYamlField, slideContent, writeDeck } from "../lib/deck.ts";
 import type { DeckSlide } from "../lib/types.ts";
@@ -10,20 +10,29 @@ export const generationHelp = `Generation commands:
 
 export function runGeneration(args: string[]): void {
   if (!args.length || args.includes("--help")) return console.log(generationHelp);
-  if (args[0] !== "scaffold" || !args[1]) throw new Error("Usage: aideck gen scaffold <slug> [--template <set>]");
+  if (args[0] !== "scaffold" || !args[1]) throw new Error("Usage: aideck gen scaffold <slug> --outline <file> [--template <set>]");
   const templateIndex = args.indexOf("--template");
   const template = templateIndex === -1 ? "swiss-modern" : args[templateIndex + 1];
   if (!template) throw new Error("--template requires a template name.");
   const outlinePath = valueAfter(args, "--outline");
   if (!outlinePath) throw new Error("--outline requires an approved Markdown outline file.");
+  if (!existsSync(outlinePath)) throw new Error(`Outline file not found: ${outlinePath}`);
+  // Parse before creating the deck so a bad outline never leaves a half-built bundle behind.
+  const headings = outlineHeadings(readFileSync(outlinePath, "utf8"));
   const workspace = findWorkspace();
   const root = createDeck(workspace, args[1], template);
-  applyOutline(workspace, args[1], readFileSync(outlinePath, "utf8"));
+  applyOutline(workspace, args[1], headings);
   console.log(`Generated deterministic scaffold: ${root}`);
 }
-function applyOutline(workspace: ReturnType<typeof findWorkspace>, slug: string, outline: string): void {
+type OutlineHeading = { level: number; title: string };
+
+function outlineHeadings(outline: string): OutlineHeading[] {
   const headings = [...outline.matchAll(/^(#{1,2})\s+(.+)$/gm)].map((match) => ({ level: match[1].length, title: match[2].trim() })).filter((heading) => heading.title);
-  if (!headings.length) throw new Error("Outline has no Markdown headings.");
+  if (!headings.length) throw new Error("Outline has no Markdown headings: use # for the deck title and ## for each slide.");
+  return headings;
+}
+
+function applyOutline(workspace: ReturnType<typeof findWorkspace>, slug: string, headings: OutlineHeading[]): void {
   const loaded = readDeck(workspace, slug);
   const sections = parseSections(loaded.content);
   const hasOutlineTitle = headings[0].level === 1;

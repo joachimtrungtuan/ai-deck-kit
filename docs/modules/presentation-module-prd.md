@@ -1,7 +1,7 @@
 ---
 module: "presentation"
 surface: ["cli", "skill"]
-status: "partial"
+status: "shipped"
 version: "0.2.0"
 depends_on: ["core-orchestration", "design-primitives"]
 ---

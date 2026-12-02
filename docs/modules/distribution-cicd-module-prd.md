@@ -1,7 +1,7 @@
 ---
 module: "distribution-cicd"
 surface: ["cli"]
-status: "partial"
+status: "shipped"
 version: "0.2.0"
 depends_on: ["core-orchestration"]
 ---

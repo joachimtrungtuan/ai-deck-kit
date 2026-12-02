@@ -33,7 +33,8 @@
       "required": ["set", "version"],
       "properties": {
         "set": { "type": "string", "minLength": 1 },
-        "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" }
+        "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+        "origin": { "type": "string", "enum": ["project", "shipped"] }
       },
       "additionalProperties": false
     },
