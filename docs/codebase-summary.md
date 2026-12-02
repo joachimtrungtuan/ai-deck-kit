@@ -67,11 +67,12 @@ ImageMagick.
 The progressive export implementation has local evidence for lint, TypeScript
 typecheck, template validation, source-fixture smoke coverage, HTML/PDF export,
 native Chrome/Safari/Firefox checks, and `npm pack --dry-run`. The repository
-also defines GitHub Actions for CI and tagged release packaging. v1.5.2 was
-published by the `Engine Release` workflow on 2026-11-16; some versions landed
+also defines GitHub Actions for CI and tagged release packaging. v1.6.0 was
+published by the `Engine Release` workflow on 2026-12-02; some versions landed
 untagged (see `project-changelog.md`).
 
-A registry-backed clean install is still unverified.
+A clean GitHub install on a fresh machine was verified at v1.6.0; the kit is
+not published to the npm registry.
 
 ## Maintenance Notes
 

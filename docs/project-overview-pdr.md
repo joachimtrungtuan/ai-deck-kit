@@ -1,6 +1,6 @@
 # AI Deck Kit — System PRD
 
-**Status:** Engine 1.5.2 released (2026-11-16). Each pushed `v*` tag publishes through the `Engine Release` GitHub workflow (some versions landed on `main` untagged; see the changelog), and installs use `npx github:joachimtrungtuan/ai-deck-kit init`. A clean install on a fresh machine is still unverified. Release history: `project-changelog.md`.
+**Status:** Engine 1.6.0 released (2026-12-02). Each pushed `v*` tag publishes through the `Engine Release` GitHub workflow (some versions landed on `main` untagged; see the changelog), and installs use `npx github:joachimtrungtuan/ai-deck-kit init`. A clean GitHub install on a fresh machine was verified at v1.6.0 (init, new, serve, HTML and PDF export). Release history: `project-changelog.md`.
 **Supersedes:** the enclosed React-only "AI Presentation" workspace model.
 
 This is the system-level requirement record. It states the product intent, the requirements that cut across modules, and the map of modules that own everything else. Each module's own contract and success criteria live in its PRD under `modules/`. Per the docs-first rule in `CLAUDE.md`, a new requirement is recorded in the owning PRD (or here, when it spans modules) before it is planned or coded.
@@ -87,7 +87,7 @@ These hold for every module. A module PRD may refine them but never relax them.
 
 ## 8. Success Criteria (cross-module)
 
-- [ ] A fresh machine installs from GitHub and produces a previewed and exported deck with no manual setup.
+- [x] A fresh machine installs from GitHub and produces a previewed and exported deck with no manual setup.
 - [x] Creating a new deck or template is a single deterministic command, with no AI needed for boilerplate.
 - [x] A `.deck` bundle moves between projects through `pack`/`unpack` and still previews and exports.
 - [x] An engine upgrade leaves `decks/` and `templates/` untouched (checked by the CI smoke run).

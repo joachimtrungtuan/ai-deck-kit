@@ -4,7 +4,7 @@ End-user installation and daily commands are documented in [../README.md](../REA
 
 ## Install
 
-The GitHub-source installer is implemented and smoke-tested in CI. A registry-backed clean install is unverified; the package is not published to the npm registry.
+The GitHub-source installer is implemented and smoke-tested in CI. A clean GitHub install on a fresh machine was verified at v1.6.0; the package is not published to the npm registry.
 
 From a project root:
 
@@ -92,7 +92,7 @@ When the `aideck` binary is installed or linked, run from the project root or an
 
 ```sh
 aideck upgrade                  # newest engine on main
-aideck upgrade --to <version>   # a tagged release, e.g. --to 1.5.2
+aideck upgrade --to <version>   # a tagged release, e.g. --to 1.6.0
 ```
 
 A bare `aideck upgrade` fetches the GitHub source's default branch (`main` HEAD), which can be ahead of the latest tagged release; `--to <version>` fetches tag `v<version>`. An upgrade replaces the resolved `engineRoot` and reinstalls engine dependencies so the preview runtime works immediately. It also rewrites `engineVersion` in `ai-deck-kit.json`, refreshes the managed rules block in `AGENTS.md`/`CLAUDE.md`, re-wires skill links and Claude hooks, writes the engine integrity manifest, and runs `aideck doctor`. `assertUpgradeScope` refuses an engine root that overlaps `decks/` or a workspace path outside the project root; there is no further deck-preservation check at runtime (CI proves it by hashing `decks/` across an upgrade). Before the engine tree is replaced, any non-shipped template bundle left inside `engine/templates/` by the old two-location layout is moved into the project's `templates/`, so an upgrade cannot delete a user's template. The `decks/` and project `templates/` roots are never copied, removed, or migrated. `aideck doctor` reports schema, slide-catalog, template-version, and missing/stale guidance mismatches without silently rewriting a deck. Run `aideck guidance sync` to reconcile only generated template/deck guidance after reviewing that report. Upgrading is a single command — never delete-and-reinstall.

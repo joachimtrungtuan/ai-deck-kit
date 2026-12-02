@@ -82,7 +82,7 @@ Every layer keys off artifacts the installer creates. The kit's own repository h
 The engine installs into a subfolder: `engine/` by default (`--here` states it explicitly), or another subfolder via `--dir`. `init` refuses the project root. In both cases the installer writes `ai-deck-kit.json` **at the project root**, recording the resolved engine + decks paths:
 
 ```json
-{ "engineRoot": "./engine", "decksRoot": "./decks", "engineVersion": "1.5.2" }
+{ "engineRoot": "./engine", "decksRoot": "./decks", "engineVersion": "1.6.0" }
 ```
 
 ### Workspace resolution

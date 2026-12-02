@@ -88,7 +88,7 @@ The installer will:
 npx github:joachimtrungtuan/ai-deck-kit init --dir tools/ai-deck-kit
 
 # Install a specific released version:
-npx github:joachimtrungtuan/ai-deck-kit#v1.5.2 init --here
+npx github:joachimtrungtuan/ai-deck-kit#v1.6.0 init --here
 
 # Continue even if the software check fails (not recommended):
 npx github:joachimtrungtuan/ai-deck-kit init --here --skip-checks
@@ -392,7 +392,7 @@ Packing uses the `zip` command, which macOS and most Linux systems already have.
 
 ```sh
 aideck upgrade                  # newest engine on main (may be ahead of the latest release)
-aideck upgrade --to <version>   # a tagged release, e.g. --to 1.5.2
+aideck upgrade --to <version>   # a tagged release, e.g. --to 1.6.0
 ```
 
 Only `engine/` is replaced. Your `decks/` and `templates/` are never copied, moved,
