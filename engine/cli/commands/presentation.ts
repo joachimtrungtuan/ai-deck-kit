@@ -3,7 +3,7 @@ import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 import { valueAfter } from "../lib/cli-args.ts";
 import { createDeck, parseSections, readDeck, setYamlField, slideContent, titleFromSlug, writeDeck } from "../lib/deck.ts";
-import { resolveTemplate } from "../lib/templates.ts";
+import { resolveTemplate, slideTypeNames } from "../lib/templates.ts";
 import { findWorkspace } from "../lib/workspace.ts";
 import type { DeckSlide } from "../lib/types.ts";
 
@@ -51,7 +51,7 @@ export function addSlide(loaded: ReturnType<typeof readDeck>, workspace: ReturnT
   if (!id || !/^slide-[a-z0-9-]+$/.test(id)) throw new Error("Slide id must look like slide-02 or slide-summary.");
   if (loaded.manifest.slides.some((slide) => slide.id === id)) throw new Error(`Slide already exists: ${id}`);
   const template = resolveTemplate(workspace, loaded.manifest.template.set);
-  if (!template.manifest.supportedSlideTypes.includes(type)) throw new Error(`Template does not support slide type "${type}".`);
+  if (!slideTypeNames(template.manifest).includes(type)) throw new Error(`Template does not support slide type "${type}".`);
   const slide: DeckSlide = { id, type, file: `content.md#${id}`, animation: loaded.manifest.defaults.animation, transition: loaded.manifest.defaults.transition };
   const insertAt = after ? loaded.manifest.slides.findIndex((candidate) => candidate.id === after) + 1 : loaded.manifest.slides.length;
   if (after && insertAt === 0) throw new Error(`Slide not found: ${after}`);

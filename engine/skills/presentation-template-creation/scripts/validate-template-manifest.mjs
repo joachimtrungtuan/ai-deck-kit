@@ -75,20 +75,51 @@ if (fs.existsSync(previewPropsPath)) {
 if (Array.isArray(manifest.supportedSlideTypes) && manifest.supportedSlideTypes.length === 0) {
   errors.push("supportedSlideTypes must include at least one slide type.");
 }
+if (Array.isArray(manifest.supportedSlideTypes)) {
+  for (const entry of manifest.supportedSlideTypes) {
+    if (!isValidVariantEntry(entry)) errors.push("supportedSlideTypes entries must be a name string or { name, rationale }.");
+  }
+  const names = manifest.supportedSlideTypes.map(variantName);
+  if (new Set(names).size !== names.length) errors.push("supportedSlideTypes must not contain duplicates.");
+}
+
+// Variant entries may be plain names (the 1.x form) or { name, rationale } records from the
+// escalation ladder (Art. 3 of engine/CONSTITUTION.md). Rationale presence is a verify warning,
+// not a validation error; shape is validated here.
+function isValidVariantEntry(entry) {
+  if (typeof entry === "string") return entry !== "";
+  if (!entry || typeof entry !== "object" || Array.isArray(entry)) return false;
+  if (typeof entry.name !== "string" || entry.name === "") return false;
+  return entry.rationale === undefined || typeof entry.rationale === "string";
+}
+
+function variantName(entry) {
+  return typeof entry === "string" ? entry : entry?.name;
+}
+
+function validateVariantEntries(where, variants) {
+  if (!Array.isArray(variants) || variants.length === 0) {
+    errors.push(`${where} must include at least one variant.`);
+    return;
+  }
+  if (variants.some((entry) => !isValidVariantEntry(entry))) {
+    errors.push(`${where} entries must be a name string or { name, rationale }.`);
+    return;
+  }
+  const names = variants.map(variantName);
+  if (new Set(names).size !== names.length) errors.push(`${where} must not contain duplicates.`);
+}
+
+function slideTypeNames() {
+  return (manifest.supportedSlideTypes ?? []).map(variantName);
+}
 
 if (manifest.layoutVariants !== undefined) {
   if (!manifest.layoutVariants || Array.isArray(manifest.layoutVariants) || typeof manifest.layoutVariants !== "object") {
     errors.push("layoutVariants must be an object keyed by supported slide type.");
   } else {
-    const supported = new Set(manifest.supportedSlideTypes ?? []);
-    for (const type of supported) {
-      const variants = manifest.layoutVariants[type];
-      if (!Array.isArray(variants) || variants.length === 0) {
-        errors.push(`layoutVariants.${type} must include at least one variant.`);
-      } else if (new Set(variants).size !== variants.length) {
-        errors.push(`layoutVariants.${type} must not contain duplicates.`);
-      }
-    }
+    const supported = new Set(slideTypeNames());
+    for (const type of supported) validateVariantEntries(`layoutVariants.${type}`, manifest.layoutVariants[type]);
     for (const type of Object.keys(manifest.layoutVariants)) {
       if (!supported.has(type)) errors.push(`layoutVariants declares unsupported slide type: ${type}`);
     }
@@ -124,10 +155,17 @@ if (fs.existsSync(designSystemPath)) {
 }
 
 if (manifest.backgroundVariants !== undefined) {
-  if (!Array.isArray(manifest.backgroundVariants) || manifest.backgroundVariants.length === 0) {
-    errors.push("backgroundVariants must include at least one variant.");
-  } else if (new Set(manifest.backgroundVariants).size !== manifest.backgroundVariants.length) {
-    errors.push("backgroundVariants must not contain duplicates.");
+  // Keyed by slide type (the escalation-ladder form) or, as 1.x bundles declared it, one list for the deck.
+  if (Array.isArray(manifest.backgroundVariants)) {
+    validateVariantEntries("backgroundVariants", manifest.backgroundVariants);
+  } else if (!manifest.backgroundVariants || typeof manifest.backgroundVariants !== "object") {
+    errors.push("backgroundVariants must be an object keyed by supported slide type.");
+  } else {
+    const supported = new Set(slideTypeNames());
+    for (const type of Object.keys(manifest.backgroundVariants)) {
+      if (!supported.has(type)) errors.push(`backgroundVariants declares unsupported slide type: ${type}`);
+      else validateVariantEntries(`backgroundVariants.${type}`, manifest.backgroundVariants[type]);
+    }
   }
 }
 

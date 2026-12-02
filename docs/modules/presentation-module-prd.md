@@ -1,7 +1,7 @@
 ---
 module: "presentation"
 surface: ["cli", "skill"]
-status: "partial"
+status: "shipped"
 version: "0.2.0"
 depends_on: ["core-orchestration", "design-primitives"]
 ---
@@ -40,7 +40,7 @@ Manages the lifecycle of decks and their slides. Authors/edits slide content in 
 - [x] Animation/transition flags set in deck.json + content.md metadata; never lost on sync.
 - [x] Skill can edit content.md prose without altering deck.json structure.
 - [x] Validation catches slide id mismatches between deck.json and content.md.
-- [ ] Validation catches slide type mismatches between deck.json and content.md. (Only ids are compared today.)
+- [x] Validation catches slide type mismatches between deck.json and content.md. (Only ids are compared today.)
 
 ## 8. Risks & Mitigations
 - **Manual deck.json edits conflict with CLI:** CLI always writes to both files atomically. Mitigation: sync is idempotent; lint warns of manual edits.

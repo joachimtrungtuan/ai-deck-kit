@@ -2,16 +2,33 @@
   "name": "linear-dark",
   "displayName": "Linear Dark",
   "deckClass": "ld-deck",
-  "templateVersion": "3.4.0",
-  "contentSchemaVersion": "3.1.0",
+  "templateVersion": "3.5.0",
+  "contentSchemaVersion": "3.2.0",
   "slideTypeCatalog": "v2",
   "blockCatalog": "v1",
-  "runtime": ["react", "static-html"],
+  "runtime": [
+    "react",
+    "static-html"
+  ],
   "iconFamily": "phosphor-react",
   "defaultAnimation": "gentle-rise",
-  "supportedAnimations": ["none", "fade", "gentle-rise", "soft-scale", "masked-reveal", "staggered-list", "image-drift", "line-draw", "spotlight", "morph"],
+  "supportedAnimations": [
+    "none",
+    "fade",
+    "gentle-rise",
+    "soft-scale",
+    "masked-reveal",
+    "staggered-list",
+    "image-drift",
+    "line-draw",
+    "spotlight",
+    "morph"
+  ],
   "defaultTransition": "none",
-  "fonts": ["inter", "jetbrains-mono"],
+  "fonts": [
+    "inter",
+    "jetbrains-mono"
+  ],
   "designTokens": {
     "color": true,
     "typography": true,
@@ -57,12 +74,17 @@
     "react": "layouts/react",
     "specs": "layouts/specs"
   },
-  "primitiveComposition": ["title-description", "image", "stat"],
+  "primitiveComposition": [
+    "title-description",
+    "image",
+    "stat"
+  ],
   "qualityRules": {
     "oneIdeaPerSlide": true,
     "maxAccentColors": 1,
     "cornerRadius": "rounded-8",
     "iconWeight": "regular",
     "motionLevel": "restrained"
-  }
+  },
+  "contentHash": "1818b38f955b8ebd15ed4b1d2ef9b9f429e7ea4556f41dc45405dd6fade0024b"
 }

@@ -1,4 +1,8 @@
+import { useRef } from "react";
+
 import type { PreviewSource } from "./preview-types";
+import { SidebarDeckTitle } from "./sidebar-deck-title";
+import { useCenterActiveSlideInList } from "./use-center-active-slide-in-list";
 
 export function SlideListSidebar({ activeIndex, collapsed, galleryHref, onSelect, presentHref, source }: {
   activeIndex: number;
@@ -8,17 +12,19 @@ export function SlideListSidebar({ activeIndex, collapsed, galleryHref, onSelect
   presentHref?: string;
   source: PreviewSource;
 }) {
+  const navRef = useRef<HTMLElement>(null);
+  useCenterActiveSlideInList(navRef, activeIndex);
   return (
     <aside className={`preview-sidebar${collapsed ? " is-collapsed" : ""}`}>
       <header className="preview-sidebar-header">
         <div className="preview-slide-header">
           {galleryHref && <a className="preview-back-link" href={galleryHref}>← All templates</a>}
           <p className="preview-label">Slides</p>
-          <h1>{source.label}</h1>
+          <SidebarDeckTitle label={source.label} />
           {presentHref && <a className="preview-back-link" href={presentHref}>▶ Present</a>}
         </div>
       </header>
-      <nav aria-label="Slides">
+      <nav aria-label="Slides" ref={navRef}>
         {source.slides.map((slide, index) => (
           <button className={index === activeIndex ? "is-active" : ""} key={slide.id ?? slide.type} onClick={() => onSelect(index)} type="button">
             <span className="preview-slide-index">{String(index + 1).padStart(2, "0")}</span>

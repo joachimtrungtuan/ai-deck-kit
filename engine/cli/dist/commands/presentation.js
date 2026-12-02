@@ -3,7 +3,7 @@ import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 import { valueAfter } from "../lib/cli-args.js";
 import { createDeck, parseSections, readDeck, setYamlField, slideContent, titleFromSlug, writeDeck } from "../lib/deck.js";
-import { resolveTemplate } from "../lib/templates.js";
+import { resolveTemplate, slideTypeNames } from "../lib/templates.js";
 import { findWorkspace } from "../lib/workspace.js";
 export const presentationHelp = `Presentation commands:
   new <slug> [--template <set>]  Create a .deck bundle with a starter slide
@@ -59,7 +59,7 @@ export function addSlide(loaded, workspace, id, type, after) {
     if (loaded.manifest.slides.some((slide) => slide.id === id))
         throw new Error(`Slide already exists: ${id}`);
     const template = resolveTemplate(workspace, loaded.manifest.template.set);
-    if (!template.manifest.supportedSlideTypes.includes(type))
+    if (!slideTypeNames(template.manifest).includes(type))
         throw new Error(`Template does not support slide type "${type}".`);
     const slide = { id, type, file: `content.md#${id}`, animation: loaded.manifest.defaults.animation, transition: loaded.manifest.defaults.transition };
     const insertAt = after ? loaded.manifest.slides.findIndex((candidate) => candidate.id === after) + 1 : loaded.manifest.slides.length;

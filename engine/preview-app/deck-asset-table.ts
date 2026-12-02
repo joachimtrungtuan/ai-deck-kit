@@ -62,6 +62,40 @@ export function referencedAssetKeys(content: string): string[] {
   return [...keys];
 }
 
+/**
+ * Every distinct entry declared in a slide fence's authoring `assets:` list, normalized to
+ * `assets/<file>` whether the deck author wrote the prefix or not. Declared entries are
+ * documentation — a slide only carries a file it also names in a render prop.
+ */
+export function declaredAssetKeys(content: string): string[] {
+  const keys = new Set<string>();
+  for (const section of content.split(/^## Slide\s+\d/m).slice(1)) {
+    const yamlText = section.match(/```ya?ml\n([\s\S]*?)\n```/)?.[1];
+    if (!yamlText) continue;
+    let parsed: unknown;
+    try {
+      parsed = parseYaml(yamlText);
+    } catch {
+      continue;
+    }
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) continue;
+    const declared = (parsed as Record<string, unknown>).assets;
+    if (!Array.isArray(declared)) continue;
+    for (const entry of declared) {
+      if (typeof entry !== "string" || !entry.trim()) continue;
+      const value = entry.trim().replace(/^\.\//, "");
+      keys.add(value.startsWith("assets/") ? value : `assets/${value}`);
+    }
+  }
+  return [...keys];
+}
+
+/** Declared `assets:` entries no slide renders: the export leaves these out, so it warns about them. */
+export function unreferencedDeclaredAssets(content: string): string[] {
+  const referenced = new Set(referencedAssetKeys(content));
+  return declaredAssetKeys(content).filter((key) => !referenced.has(key));
+}
+
 export function referencedAssetKeysBySlide(content: string): string[][] {
   return content.split(/^## Slide\s+\d/m).slice(1).map((section) => {
     const keys = new Set<string>();

@@ -10,10 +10,13 @@ import { join } from "node:path";
 import { spawn } from "node:child_process";
 import { readJson } from "../lib/fs.ts";
 import { LEGACY_CONTENT_SCHEMA_VERSION } from "../lib/deck.ts";
+import { isSupportedSlideTypeCatalog } from "../lib/upgrade-compatibility.ts";
 import { deckBundles, deckDrift, describeDrift, snapshotEdits } from "../lib/deck-template-sync.ts";
 import { describeEngineDrift, engineDrift, hasEngineDrift } from "../lib/engine-integrity.ts";
 import { previewRuntimeBinary, previewRuntimeReady } from "../lib/engine-dependencies.ts";
 import { projectTemplatesRoot, validateTemplateBundle } from "../lib/templates.ts";
+import type { TemplateManifest } from "../lib/templates.ts";
+import { svgAssetWarnings, templateHygieneWarnings } from "../lib/template-hygiene.ts";
 import { templateSourceErrors } from "../lib/template-source-syntax.ts";
 import type { Workspace } from "../lib/types.ts";
 
@@ -39,7 +42,7 @@ export async function verifyWorkspace(workspace: Workspace): Promise<VerifyRepor
   }
   checkEngine(workspace, errors);
   const version = checkEngineVersion(workspace, errors);
-  const templates = checkTemplates(workspace, errors);
+  const templates = checkTemplates(workspace, errors, notes);
   const decks = deckBundles(workspace);
   await Promise.all(decks.map((bundle) => checkDeck(workspace, bundle, version, errors, notes)));
   checkStrays(workspace, errors);
@@ -54,7 +57,7 @@ export async function verifyCommand(workspace: Workspace): Promise<void> {
 
 export function printVerifyReport(report: VerifyReport): void {
   if (report.notes.length) {
-    console.log("Templates that moved on since a deck was created:");
+    console.log("Notes (warnings, not blockers):");
     report.notes.forEach((note) => console.log(`- ${note}`));
     console.log("");
   }
@@ -76,12 +79,12 @@ function checkEngine(workspace: Workspace, errors: string[]): void {
   const drift = engineDrift(workspace.engineRoot);
   if (!hasEngineDrift(drift)) return;
   errors.push(
-    [
+    cite(2, [
       "The installed engine has been edited. Upgrading replaces the whole engine folder, so these changes will be lost:",
       ...listed(describeEngineDrift(drift)).map((line) => `    ${line}`),
       "  Template work belongs in templates/, deck work in decks/. If the change genuinely belongs",
       "  in the engine, report it to the AI Deck Kit project instead.",
-    ].join("\n"),
+    ].join("\n")),
   );
 }
 
@@ -99,7 +102,7 @@ function checkEngineVersion(workspace: Workspace, errors: string[]): EngineVersi
 }
 
 /** Every user-authored bundle must validate. Shipped bundles are engine files and covered above. */
-function checkTemplates(workspace: Workspace, errors: string[]): number {
+function checkTemplates(workspace: Workspace, errors: string[], notes: string[]): number {
   const root = projectTemplatesRoot(workspace);
   if (!existsSync(root)) return 0;
   const bundles = readdirSync(root, { withFileTypes: true }).filter((entry) => entry.isDirectory() && entry.name.endsWith(".template"));
@@ -112,6 +115,7 @@ function checkTemplates(workspace: Workspace, errors: string[]): number {
     try {
       validateTemplateBundle(bundleRoot).forEach((error) => errors.push(`templates/${bundle.name}: ${error}`));
       templateSourceErrors(bundleRoot, workspace.engineRoot).forEach((error) => errors.push(`templates/${bundle.name}/${error}`));
+      notes.push(...templateHygieneWarnings(workspace, bundle.name.replace(/\.template$/, "")));
     } catch (error) {
       errors.push(`templates/${bundle.name}: ${message(error)}`);
     }
@@ -138,21 +142,12 @@ async function checkDeck(workspace: Workspace, bundle: string, version: EngineVe
     }
     if (manifest.template?.set) checkDeckTemplate(workspace, bundle, errors, notes);
     await checkDeckContent(workspace, deckRoot, bundle, errors);
+    const snapshotManifestPath = join(deckRoot, "template", "template-manifest.json");
+    if (existsSync(snapshotManifestPath)) notes.push(...svgAssetWarnings(deckRoot, readJson<TemplateManifest>(snapshotManifestPath)));
+    else notes.push(...svgAssetWarnings(deckRoot, undefined));
   } catch (error) {
     errors.push(`${bundle}: ${message(error)}`);
   }
-}
-
-/**
- * A deck's catalog is either a general engine catalog (v1/v2) or a named, versioned profile scoped to
- * its own template — the documented pattern (template-system.md) for a template whose use case is
- * narrower than the general catalog. `template.set` is always the name of the template that produced
- * the deck (deck-template-sync copies it verbatim), so this can only ever match a profile that exact
- * template declared for itself, never an arbitrary string.
- */
-function isSupportedSlideTypeCatalog(catalog: string, supported: string[], templateName?: string): boolean {
-  if (supported.includes(catalog)) return true;
-  return !!templateName && new RegExp(`^${templateName}-v\\d+$`).test(catalog);
 }
 
 function checkDeckTemplate(workspace: Workspace, bundle: string, errors: string[], notes: string[]): void {
@@ -165,7 +160,7 @@ function checkDeckTemplate(workspace: Workspace, bundle: string, errors: string[
   // Ahead means the snapshot claims a version the source never published — a template edited inside
   // the deck and bumped there, which the next retemplate silently discards.
   if (drift.state === "ahead") {
-    errors.push(`${bundle}: ${drift.detail}. Templates are edited in templates/${drift.templateName}.template, never inside a deck.`);
+    errors.push(cite(2, `${bundle}: ${drift.detail}. Templates are edited in templates/${drift.templateName}.template, never inside a deck.`));
     return;
   }
   if (drift.state !== "current") {
@@ -175,12 +170,12 @@ function checkDeckTemplate(workspace: Workspace, bundle: string, errors: string[
   const edits = snapshotEdits(workspace, bundle);
   if (!edits.length) return;
   errors.push(
-    [
+    cite(4, [
       `${bundle}: its frozen copy of template "${drift.templateName}" no longer matches the template it came from:`,
       ...listed(edits).map((file) => `    ${bundle}/template/${file}`),
       `  Make the change in templates/${drift.templateName}.template, bump templateVersion, then run`,
       `  "aideck deck retemplate ${drift.slug}". Edits inside a deck's template/ are lost on the next sync.`,
-    ].join("\n"),
+    ].join("\n")),
   );
 }
 
@@ -216,8 +211,13 @@ function checkStrays(workspace: Workspace, errors: string[]): void {
     const strays = readdirSync(root, { withFileTypes: true })
       .filter((entry) => !entry.name.startsWith(".") && !(entry.isDirectory() && entry.name.endsWith(suffix)))
       .map((entry) => entry.name);
-    if (strays.length) errors.push(`${label}/: ${strays.join(", ")} — everything here belongs inside a *${suffix} bundle.`);
+    if (strays.length) errors.push(cite(2, `${label}/: ${strays.join(", ")} — everything here belongs inside a *${suffix} bundle.`));
   }
+}
+
+/** Append the constitution article a finding enforces; readers resolve the article, resolve the finding. */
+function cite(article: number, text: string): string {
+  return `${text} (Art. ${article})`;
 }
 
 function listed(lines: string[]): string[] {

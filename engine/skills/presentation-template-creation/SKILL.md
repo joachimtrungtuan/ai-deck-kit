@@ -5,6 +5,10 @@ description: Author or evolve presentation template sets for the browser present
 
 # Presentation Template Creation
 
+## Step 0 — Read the constitution
+
+Read `engine/CONSTITUTION.md` before any kit action. Its numbered articles are the rules this skill operates under; `aideck verify` findings cite the article they enforce.
+
 Author complete, versioned template sets that the `presentation-crafting` skill consumes when building decks. A template set is a full visual system: design tokens, React layouts for every slide type in its declared catalog, animation presets, icon policy, and a validated manifest.
 
 ## Workspace Boundary (read before any edit)
@@ -45,8 +49,20 @@ This skill handles template-set authoring and slide-type catalog evolution. It d
 3. Declare the catalog version: use the newest `slide-types-vN.md` the engine ships. If the domain genuinely needs slide types no catalog offers, stop and follow **Slide-Type Catalogs** below. See `references/template-system-and-versioning.md`.
 4. Scaffold the user-owned template bundle through `aideck template new <name>`. It creates `templates/<name>.template/`; do not hand-create its manifest or base files.
 5. Build its `design-system.css` (tokens + class inventory, including motion tokens), `icon-policy.md`, layouts, layout index, and layout contracts. Compose `engine/primitives/blocks` where a catalog block fits. Declare typefaces in the manifest's `fonts` array and any preview fixtures in `preview-props.json` — both live in the bundle.
+
+### The escalation ladder (decide before you add)
+
+Before adding any variant or slide type — whether authoring a new set or evolving an existing one — work down the ladder (Art. 3 of `engine/CONSTITUTION.md`) and stop at the first rung that fits:
+
+1. **Reuse** an existing slide type and variant.
+2. **Make an existing layout more versatile** — a prop, a modifier class, an optional region.
+3. **Add a variant** to an existing type.
+4. **Add a slide type** — the last resort.
+
+Move up one rung only after showing the previous one does not fit, and record the evidence: every added variant and slide type carries a `rationale` in the template manifest (`{ "name": …, "rationale": "what it is for; why the existing options do not fit" }`). `aideck verify` warns when the rationale is missing, when a variant or type ends up used by a single slide, and when a template file changed without a `templateVersion` bump.
+
 6. Validate the completed bundle with `aideck template validate <name>`. It stays where it was authored — there is no install step and nothing is copied into the engine. When you finish an editing pass, run `aideck verify` as well: it parses every layout in the bundle and reports edits that landed outside it.
-7. Bump the version to match the size of the change (see **Versioning Discipline** below): `aideck template version <name> --bump patch|minor|major`. Reading it back is `aideck template version <name>`.
+7. Bump the version to match the size of the change (see **Versioning Discipline** below): `aideck template version <name> --bump patch|minor|major`. Reading it back is `aideck template version <name>`. The bump re-records the bundle's `contentHash`; use `aideck template rehash <name>` only to seed it on a bundle that never had one.
 8. Run all verification gates per `references/preview-and-verification.md`. The preview app discovers templates automatically — there is no registration file to edit.
 9. When editing a template decks already use, run `aideck deck status` afterwards and tell the user which decks are now behind. Re-syncing is a separate, deliberate act — see `presentation-crafting`.
 10. Record the work in `update-logs/` per project rules.

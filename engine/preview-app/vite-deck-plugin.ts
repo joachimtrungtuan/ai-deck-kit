@@ -2,9 +2,9 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import type { Plugin } from "vite";
 import { isMap, parseDocument } from "yaml";
-import { collectDeckAssetTable, isWithin, referencedAssetKeysBySlide, type AssetDelivery } from "./deck-asset-table.ts";
+import { collectDeckAssetTable, isWithin, referencedAssetKeysBySlide, unreferencedDeclaredAssets, type AssetDelivery } from "./deck-asset-table.ts";
 import { contentRevision, readJsonBody, readSlideYamlBlock, replaceSlideYamlBlock, respondJson } from "./slide-yaml-block-editing.ts";
-import { stripSpeakerNotes } from "./strip-speaker-notes.ts";
+import { stripPresenterSections } from "./strip-presenter-sections.ts";
 import { loadTemplateDefinition, renderComponentImports, renderFontImports, renderTemplateStyleImports } from "./template-definition-loading.ts";
 import { loadGallerySource, loadTemplateSource, type GalleryEntry } from "./template-preview-source.ts";
 
@@ -180,9 +180,17 @@ function loadDeckSource(root: string, engineRoot: string, watchedFiles: Set<stri
   // the runtime, but the deck-level default itself falls back through the template before "none".
   const defaultTransition = manifest.defaults?.transition ?? definition.manifest.defaultTransition ?? "none";
   const rawContent = readFileSync(contentPath, "utf8");
-  const content = stripNotes ? stripSpeakerNotes(rawContent) : rawContent;
+  const content = stripNotes ? stripPresenterSections(rawContent) : rawContent;
   const assetTable = collectDeckAssetTable(content, root, watchedFiles, assetDelivery);
   onAssetKeys(Object.keys(assetTable));
+  // Export-only: flag declared `assets:` entries no slide renders. Dev preview stays quiet.
+  if (stripNotes) {
+    const unreferenced = unreferencedDeclaredAssets(content);
+    if (unreferenced.length) {
+      console.warn(`Export warning: ${unreferenced.length} declared assets: ${unreferenced.length === 1 ? "entry is" : "entries are"} not referenced by any slide and ${unreferenced.length === 1 ? "was" : "were"} left out of the export:`);
+      unreferenced.forEach((key) => console.warn(`- ${key}`));
+    }
+  }
   writeExportAssetManifest({ slides: referencedAssetKeysBySlide(content), assets: assetTable });
   // An export build inlines assets itself unless they are linked, so the runtime sees each key as its own URL.
   const deckAssets = process.env[exportManifestKey] && assetDelivery !== "linked"

@@ -4,6 +4,7 @@ import { copyTree, readJson } from "../lib/fs.js";
 import { installEngineDependencies, previewRuntimeReady } from "../lib/engine-dependencies.js";
 import { engineIntegrityManifestPath, writeEngineIntegrityManifest } from "../lib/engine-integrity.js";
 import { engineRoot } from "../lib/engine-root.js";
+import { distributionSource, fetchEngineSpec, latestVersion, packageSource, releaseTags, remoteForSource, resolveEngineSpec } from "../lib/engine-fetch.js";
 import { ensureWorkspaceDirs, writePointer } from "../lib/workspace.js";
 import { checkPrerequisites, formatPrerequisiteReport, hasFailures } from "../lib/prerequisites.js";
 import { writeProjectWrapper } from "../lib/command-registration.js";
@@ -63,7 +64,8 @@ function initializeFresh(projectRoot, pointerPath, subfolder) {
     const targetEngine = resolve(projectRoot, subfolder);
     if (!isWithin(projectRoot, targetEngine) || targetEngine === projectRoot)
         throw new Error("init --dir must point to a subfolder of the current project.");
-    copyDistributionEngine(targetEngine);
+    const bundled = distributionEngine();
+    copyTree(latestReleaseEngine(bundled) ?? bundled, targetEngine);
     const engineVersion = readJson(resolve(targetEngine, "engine.version.json")).engineVersion;
     const pointer = {
         engineRoot: `./${relative(projectRoot, targetEngine) || "engine"}`,
@@ -74,11 +76,39 @@ function initializeFresh(projectRoot, pointerPath, subfolder) {
     writePointer(projectRoot, pointer);
     return workspace;
 }
+/** The engine tree shipped with the distribution this installer runs from. */
+function distributionEngine() {
+    const distributionRoot = process.env[DISTRIBUTION_ROOT_ENV] ? resolve(process.env[DISTRIBUTION_ROOT_ENV]) : engineRoot();
+    return existsSync(resolve(distributionRoot, "engine.version.json")) ? distributionRoot : resolve(distributionRoot, "engine");
+}
 /** Copies the shipped engine tree into the project from the distribution this installer runs from. */
 function copyDistributionEngine(targetEngine) {
-    const distributionRoot = process.env[DISTRIBUTION_ROOT_ENV] ? resolve(process.env[DISTRIBUTION_ROOT_ENV]) : engineRoot();
-    const sourceEngine = existsSync(resolve(distributionRoot, "engine.version.json")) ? distributionRoot : resolve(distributionRoot, "engine");
-    copyTree(sourceEngine, targetEngine);
+    copyTree(distributionEngine(), targetEngine);
+}
+/**
+ * An unpinned `npx github:...` runs whatever sits on the default branch, which may be ahead of any
+ * release. When the running engine is not itself a tagged release, install the latest tag instead.
+ * An explicit pin to an older release is a tagged version and is respected. A git checkout (the kit's
+ * own repository, CI) or an explicit distribution root is used as is. Offline, the bundled engine is kept.
+ */
+function latestReleaseEngine(bundled) {
+    if (process.env[DISTRIBUTION_ROOT_ENV] || existsSync(resolve(bundled, "..", ".git")))
+        return undefined;
+    const source = distributionSource(bundled);
+    const remote = remoteForSource(packageSource(source));
+    const tags = remote ? releaseTags(remote) : undefined;
+    const running = readJson(resolve(bundled, "engine.version.json")).engineVersion;
+    if (!tags?.length || tags.includes(running))
+        return undefined;
+    const latest = latestVersion(tags);
+    console.log(`This installer carries engine ${running}, which is not a tagged release. Installing the latest release, ${latest}, instead.`);
+    try {
+        return fetchEngineSpec(resolveEngineSpec(latest, source).spec);
+    }
+    catch (error) {
+        console.log(`Could not fetch release ${latest} (${error.message}). Installing the bundled engine ${running} instead.`);
+        return undefined;
+    }
 }
 /**
  * A pointer left by a previous `init` that failed before finishing — the engine tree copied but

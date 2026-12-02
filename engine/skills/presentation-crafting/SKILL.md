@@ -5,6 +5,10 @@ description: Create polished .deck bundles, standalone HTML exports, and Preview
 
 # Presentation Crafting
 
+## Step 0 — Read the constitution
+
+Read `engine/CONSTITUTION.md` before any kit action. Its numbered articles are the rules this skill operates under; `aideck verify` findings cite the article they enforce.
+
 Create polished browser presentations through a controlled content-first workflow. This skill is the creative collaboration protocol; `aideck` performs deterministic scaffolding, structural edits, validation, preview, and export.
 
 ## Workspace Boundary (read before any edit)
@@ -81,6 +85,7 @@ rule forbids.
    - Slide-ready or manually structured: `aideck new <slug> --template <set>`.
    - Approved outline: `aideck gen scaffold <slug> --template <set> --outline <approved-outline.md>`.
 4. Author or refine only `decks/<slug>.deck/content.md`: visible copy, intent, visual direction, speaker notes, design notes, review questions, and valid structured blocks. Use `aideck slide add|remove|move`, `aideck anim toggle`, and `aideck transition set` for structure or motion metadata. Reordering renames numeric slide ids to match their new position (the command prints the final id), so re-read `deck.json` before addressing a slide by id again — see the id rules in `references/canonical-slide-content-schema.md`.
+   - When no declared slide type or variant fits a slide, work down the escalation ladder (Art. 3 of `engine/CONSTITUTION.md`): reuse → make a layout more versatile → add a variant → add a slide type. Rungs 2–4 are template work — switch to `presentation-template-creation` and record the rationale in the manifest; never improvise an undeclared type or variant in content.
    - Slide diagrams (flow, topology, custody): author the JSON IR in `assets/diagrams/`, validate it, and render it into that slide's `override` with `scripts/render-diagram.mjs` — never hand-draw override HTML. Follow `references/diagram-authoring.md`.
 5. Validate the canonical bundle with `aideck validate <slug>`. Resolve every manifest/content mismatch before preview or export. When you finish an editing pass, run `aideck verify` for the workspace as a whole — it catches edits that landed outside the deck, including a template edited inside the deck's frozen copy.
 6. Review through the shared runtime with `aideck serve --deck <slug>`. The command prints the deck path and the resolved template before Vite starts — read it back and confirm it is the deck and template you intended.

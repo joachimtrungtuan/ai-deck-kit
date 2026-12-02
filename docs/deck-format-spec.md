@@ -259,7 +259,7 @@ blocks:
     data: { value: "$1.2M", label: "ARR" }
 ```
 
-- On `1.x` decks the validator requires `blocks[].type` to exist in the declared `blockCatalog`. On `2.x`/`3.x` decks `blocks[]` is authoring metadata: it is not validated and no runtime reads it, except that `morph` anchors work.
+- On `1.x` decks the validator requires `blocks[].type` to exist in the declared `blockCatalog`. On `2.x`/`3.x` decks `blocks[]` is validated for catalog membership and required fields (2026-11-24), but no runtime reads it yet — rendering of `blocks:` on these schemas is a separate open criterion; `morph` anchors work.
 - `morph` anchors with the same name on consecutive slides tween between states in the runtime.
 - Prose-only slides need no `blocks:` list; the template renders the section prose via default blocks.
 

@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { resolveFontImports } from "../cli/lib/font-catalog.ts";
+import { variantName, type VariantEntry } from "../cli/lib/templates.ts";
 import { isWithin } from "./deck-asset-table.ts";
 
 type LayoutEntry = { component: string; source: string };
@@ -92,7 +93,7 @@ export function loadTemplateDefinition(root: string, watchedFiles: Set<string>):
     watchedFiles.add(file);
   }
   if (existsSync(animationPath)) watchedFiles.add(animationPath);
-  const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as TemplateManifest;
+  const manifest = flattenVariantEntries(JSON.parse(readFileSync(manifestPath, "utf8")));
   const rawIndex = JSON.parse(readFileSync(layoutIndexPath, "utf8")) as Record<string, LayoutEntry> & { layouts?: Record<string, LayoutEntry> };
   const layouts = rawIndex.layouts ?? rawIndex;
   const layoutsRoot = resolve(root, "layouts");
@@ -138,4 +139,15 @@ function loadPreviewProps(root: string, watchedFiles: Set<string>): Record<strin
 
 export function renderComponentImports(imports: Map<string, Set<string>>): string[] {
   return [...imports].map(([source, names]) => `import { ${[...names].join(", ")} } from ${JSON.stringify(source)};`);
+}
+
+/**
+ * Slide types and layout variants may be recorded as `{ name, rationale }` records; the preview only
+ * needs names, so the manifest is flattened at the read boundary.
+ */
+function flattenVariantEntries(raw: Omit<TemplateManifest, "supportedSlideTypes" | "layoutVariants"> & { supportedSlideTypes: VariantEntry[]; layoutVariants?: Record<string, VariantEntry[]> }): TemplateManifest {
+  const layoutVariants = raw.layoutVariants
+    ? Object.fromEntries(Object.entries(raw.layoutVariants).map(([type, entries]) => [type, (entries ?? []).map(variantName)]))
+    : undefined;
+  return { ...raw, supportedSlideTypes: (raw.supportedSlideTypes ?? []).map(variantName), layoutVariants };
 }

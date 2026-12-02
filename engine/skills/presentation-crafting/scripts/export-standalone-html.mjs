@@ -17,8 +17,8 @@
 
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { dirname, relative, resolve } from "node:path";
 import { moveAppScriptIntoBody } from "./export-html-assembly.mjs";
 import { appendSlideDataBlocksFromFile } from "./export-html-slide-data-blocks.mjs";
 import { addExportSecurityMeta } from "./export-html-csp-meta.mjs";
@@ -26,6 +26,7 @@ import { scanExternalSources, allowancesForCsp } from "./export-html-source-scan
 import { embedGoogleFontsInStyleBlocks } from "./export-google-fonts-embed.mjs";
 import { countExportSlides, runHtmlCspHeadlessCheck } from "./export-html-csp-headless-check.mjs";
 import { findChrome } from "./find-chrome-executable.mjs";
+import { collectExportSize, formatMb } from "./export-html-size-report.mjs";
 
 const scriptDir = dirname(fileURLToPath(import.meta.url));
 const projectRoot = resolve(scriptDir, "../../../..");
@@ -70,6 +71,18 @@ if (!existsSync(resolve(deckRoot, "deck.json")) || !existsSync(resolve(deckRoot,
 const outDir = getArg("out")
   ? resolve(getArg("out"))
   : resolve(deckRoot, ".build", "export");
+
+// The deck validator runs automatically before rendering: errors abort the export, warnings
+// print (the validator writes both itself and exits non-zero only on errors). Test fixtures with
+// intentionally incomplete decks pass --skip-validate; no real workflow does.
+const validateScript = resolve(scriptDir, "validate-slide-content.mjs");
+if (!process.argv.includes("--skip-validate")) {
+  const validation = spawnSync(process.execPath, [validateScript, deckRoot], { stdio: "inherit" });
+  if (validation.status !== 0) {
+    console.error("\nExport aborted: deck validation failed. Fix the deck and re-run.");
+    process.exit(validation.status ?? 1);
+  }
+}
 
 console.log(`Exporting ${mode} HTML\n  deck: ${deckRoot}\n  out:  ${outDir}`);
 const templateRoot = resolve(deckRoot, "template");
@@ -134,6 +147,17 @@ if (existsSync(orphanFavicon)) {
 
 // Single mode is the one HTML file alone: assets are already inside it. Web mode's assets/ folder is
 // emitted by the vite step with only the files the slides reference, so nothing is copied here.
+
+// Size report: total deliverable size, with a non-blocking warning on large exports (25 MB threshold).
+const EXPORT_SIZE_WARN_BYTES = 25 * 1024 * 1024;
+const size = collectExportSize(outDir);
+const sizeMb = formatMb(size.totalBytes);
+console.log(`Export size: ${sizeMb} MB.`);
+if (size.totalBytes > EXPORT_SIZE_WARN_BYTES) {
+  console.warn(`Warning: export is large (${sizeMb} MB, threshold 25 MB). The largest files:`);
+  size.files.slice(0, 5).forEach((file) => console.warn(`- ${relative(outDir, file.path)} (${formatMb(file.bytes)} MB)`));
+}
+
 if (mode === "single") {
   console.log(`\nDone. Standalone deck: ${finalFile}`);
   console.log("Open it directly in a browser (double-click) — no server required.");

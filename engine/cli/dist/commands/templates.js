@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import { bumpVersion, createTemplate, listTemplates, resolveTemplate } from "../lib/templates.js";
+import { bumpVersion, createTemplate, listTemplates, rehashTemplate, resolveTemplate } from "../lib/templates.js";
 import { writeJson } from "../lib/fs.js";
 import { writeTemplateSchemaGuidance } from "../lib/schema-guidance.js";
 import { findWorkspace } from "../lib/workspace.js";
@@ -7,7 +7,8 @@ export const templateHelp = `Template commands:
   template new <name>              Scaffold a template bundle in ./templates
   template validate <name>         Check a template bundle without rendering it
   template list                    List every template this project can use
-  template version <name> [--bump <part>]  Read or bump template semver`;
+  template version <name> [--bump <part>]  Read or bump template semver (a bump also rehashes)
+  template rehash <name>           Record the bundle's contentHash for the unbumped-edit check`;
 export function runTemplates(args) {
     if (!args.length || args.includes("--help"))
         return console.log(templateHelp);
@@ -24,6 +25,8 @@ export function runTemplates(args) {
         return validateCommand(workspace, name);
     if (action === "version")
         return versionTemplate(workspace, name, args);
+    if (action === "rehash")
+        return rehashCommand(workspace, name);
     throw new Error(`Unknown template command: ${action}`);
 }
 function listCommand(workspace) {
@@ -53,5 +56,16 @@ function versionTemplate(workspace, name, args) {
     template.manifest.templateVersion = bumpVersion(template.manifest.templateVersion, part);
     writeJson(join(template.root, "template-manifest.json"), template.manifest);
     writeTemplateSchemaGuidance(template.root, template.manifest);
+    // The bump is the recorded moment: the fingerprint must describe the version it now claims, or the
+    // unbumped-edit check would flag the very edit the bump is meant to bless.
+    rehashTemplate(template.root);
     console.log(`${name}: ${template.manifest.templateVersion}`);
+}
+function rehashCommand(workspace, name) {
+    const template = resolveTemplate(workspace, name);
+    if (template.origin === "shipped") {
+        throw new Error(`Template "${name}" is a shipped default and cannot be edited. Copy it into ${join(workspace.root, "templates")} first.`);
+    }
+    const hash = rehashTemplate(template.root);
+    console.log(`${name}: contentHash recorded (${hash.slice(0, 12)}…) at templateVersion ${template.manifest.templateVersion}`);
 }
